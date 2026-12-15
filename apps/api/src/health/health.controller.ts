@@ -1,11 +1,14 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller } from '@nestjs/common';
+import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
+import { contract } from '@devto/contract';
 
-// A controller handles HTTP requests. @Controller('api') = every route here starts with /api
-@Controller('api')
+@Controller()
 export class HealthController {
-  // @Get('health') = this method answers GET /api/health
-  @Get('health')
-  check() {
-    return { ok: false }; // Nest turns this object into JSON automatically
+  // This method implements contract.health. ts-rest checks our answer matches it.
+  @TsRestHandler(contract.health)
+  handler() {
+    return tsRestHandler(contract.health, {   // ok is boolean, time is a string - stated in the contract
+      check: async () => ({ status: 200, body: { ok: true, time: new Date().toISOString() } }),
+    });  
   }
 }

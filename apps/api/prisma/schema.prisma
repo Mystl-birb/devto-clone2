@@ -19,6 +19,7 @@ enum Role {
 model User {
   id        String   @id @default(cuid()) // primary key, auto-generated unique id
   email     String   @unique              // no two users with the same email
+  googleId  String?  @unique              // Google's id for this person (null for dev-login users)
   username  String   @unique              // used in URLs: /quocdung
   name      String
   avatarUrl String?                       // ? = optional (can be NULL)

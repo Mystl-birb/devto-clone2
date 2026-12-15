@@ -1,6 +1,11 @@
 import Link from 'next/link';
+import { getMe } from '../lib/api';
+import { LogoutButton } from './LogoutButton';
 
-export function Header() {
+// async = this server component can wait for data before rendering
+export async function Header() {
+  const me = await getMe();
+
   return (
     <header className="header">
       <div className="header-inner">
@@ -19,8 +24,22 @@ export function Header() {
         </form>
 
         <div className="header-right">
-          <Link href="/login" className="btn">Log in</Link>
-          <Link href="/login" className="btn btn-outline">Create account</Link>
+          {me ? (
+            <>
+              <Link href="/new" className="btn btn-outline">Create Post</Link>
+              <LogoutButton />
+              {me.avatarUrl ? (
+                <img className="avatar" src={me.avatarUrl} alt={me.name} width={32} height={32} />
+              ) : (
+                <span className="avatar avatar-letter">{me.name[0].toUpperCase()}</span>
+              )}
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="btn">Log in</Link>
+              <Link href="/login" className="btn btn-outline">Create account</Link>
+            </>
+          )}
         </div>
       </div>
     </header>

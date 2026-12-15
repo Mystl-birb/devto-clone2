@@ -1,13 +1,10 @@
 import './globals.css';
-import { Header } from './Header';
 
+// Root layout: only the html/body shell that EVERY page shares
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>
-        <Header />
-        <main>{children}</main>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

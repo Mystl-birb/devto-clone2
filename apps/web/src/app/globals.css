@@ -1,3 +1,10 @@
+/* make width/height include padding and border, like dev.to (and almost every modern site) */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 /* ===== Page ===== */
 body {
   margin: 0;
@@ -71,6 +78,18 @@ main {
   background: #fff;
 }
 
+.search {
+  /* animate these 2 properties whenever they change */
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search:focus {
+  outline: none;                              /* remove the browser's orange outline */
+  border-color: rgb(64, 78, 211);             /* TODO confirm */
+  box-shadow: 0 0 0 1px rgb(64, 78, 211),     /* thin solid ring = thicker border look */
+              0 0 0 4px rgba(64, 78, 211, 0.2); /* soft wide halo   TODO confirm */
+} 
+
 .search-icon {
   position: absolute;
   left: 8px;
@@ -122,3 +141,116 @@ main {
   border-color: #404ed3;
   font-weight: 500;
 }
+/* ---------- logged-in header ---------- */
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  margin-left: 8px;
+}
+.avatar-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #404ed3;
+  color: white;
+  font-weight: 700;
+}
+
+/* ---------- login page (measured on dev.to/enter) ---------- */
+.registration-section {
+  background: #ffffff;   /* the white card */
+  padding: 8px;          /* measured */
+}
+
+.registration {
+  max-width: 640px;            /* measured */
+  margin: 0 auto;              /* center it */
+  padding: 24px 48px 48px;     
+  text-align: center;
+  color: rgb(55, 53, 47);
+}
+.registration-logo {
+  width: 60px;
+  height: 48px;
+}
+.registration-title {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 37.5px;
+  margin: 16px 0 0;;
+}
+.registration-description {
+  font-size: 16px;
+  line-height: 24px;
+  color: rgb(90, 88, 82);
+  margin: 4px 0 0;
+  margin-bottom: 24px; 
+}
+.registration-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;                        
+  margin-top: 0 0 16px;                 
+}
+.registration-button {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  background: rgb(255, 255, 255);
+  border: 1px solid rgb(242, 242, 239);
+  border-radius: 6px;
+  color: #000;
+  font-size: 14px;
+  font-weight: 400;                 
+  text-decoration: none;
+  line-height: 21px;
+}
+.registration-button span {
+  flex: 1;                          /* the text takes all space left of the icon */
+  margin-right: 24px;               /* = icon width, so the text is centered on the whole button */
+}
+.registration-button:hover {
+  background: rgba(0, 0, 0, 0.035); 
+}
+.registration-terms {
+  margin: 24px 0 0;                
+  color: rgb(155, 153, 146);       
+  font-style: italic;
+  font-size: 14px;               
+  line-height: 21px;
+  font-weight: 400;        
+  padding-left: 64px;     
+  padding-right: 64px;       
+}
+.registration-terms a,
+.registration-login a {
+  color: rgb(64, 78, 211);
+  text-decoration: none;
+}
+
+.registration-divider {
+  border: none;                          /* measured: no borders */
+  height: 1px;                           /* measured */
+  background-color: rgb(242, 242, 239);  
+  margin: 24px 0;                        
+}
+
+.registration-login {
+  font-size: 16px;           
+  font-weight: 400;
+  color: rgb(36,36,36);       
+}
+.login-dev {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+}
+.login-dev input {
+  padding: 8px;
+  border: 1px solid rgb(212, 212, 212);
+  border-radius: 6px;
+}
+.login-or { color: rgb(113, 113, 113); font-size: 14px; }
+.login-error { color: #dc2626; }

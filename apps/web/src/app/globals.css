@@ -1,0 +1,90 @@
+/* ===== Page ===== */
+body {
+  margin: 0;
+  background: rgb(249, 249, 248);
+  color: rgb(55, 53, 47);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  font-size: 16px;
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* the header is fixed (floats on top), so push the page down by its height */
+main {
+  padding-top: 56px;
+}
+
+/* ===== Header bar ===== */
+.header {
+  position: fixed; /* stays at the top while scrolling */
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100; /* above all other content */
+  height: 56px;
+  background: #fff;
+  box-shadow: 0 1px 0 0 rgba(55, 53, 47, 0.08); /* faint line under the bar */
+}
+
+/* centered content area inside the bar */
+.header-inner {
+  max-width: 1380px;
+  height: 100%;
+  margin: 0 auto; /* center horizontally */
+  padding: 0 16px;
+  box-sizing: border-box;
+  display: flex; /* items in a row */
+  align-items: center; /* vertically centered */
+  gap: 16px;
+}
+
+/* ===== Logo ===== */
+.logo {
+  display: flex;
+  align-items: center;
+}
+.logo img {
+  display: block;
+}
+
+/* ===== Search box ===== */
+.search {
+  flex: 1; /* take the free space... */
+  max-width: 680px; /* ...but never wider than 680px */
+  height: 40px;
+  box-sizing: border-box;
+  padding: 6.5px 8px 6.5px 40px; /* 40px left = room for the search icon later */
+  border: 1px solid rgb(242, 242, 239);
+  border-radius: 6px;
+  font: inherit; /* inputs don't inherit fonts by default */
+  color: inherit;
+  background: #fff;
+}
+
+/* ===== Buttons on the right ===== */
+.header-right {
+  margin-left: auto; /* push to the right edge */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 7px 15px;
+  border: 1px solid transparent; /* same size as the outlined button */
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap; /* never wrap "Create account" onto 2 lines */
+}
+
+.btn-outline {
+  color: #404ed3;
+  border-color: #404ed3;
+  font-weight: 500;
+}

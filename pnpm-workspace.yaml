@@ -2,3 +2,7 @@ packages:
   - "apps/*"
   - "packages/*"
 # báo cho pnpm biết rằng các thư mục con trong apps và packages là các gói con trong workspace.
+allowBuilds:
+  "@prisma/client": set this to true or false
+  "@prisma/engines": set this to true or false
+  prisma: set this to true or false

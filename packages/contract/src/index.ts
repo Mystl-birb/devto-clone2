@@ -13,6 +13,13 @@ export const contract = c.router(
         responses: { 200: z.object({ ok: z.boolean(), time: z.string() }) },
       },
     },
+        users: {
+      count: {
+        method: 'GET',
+        path: '/users/count',
+        responses: { 200: z.object({ count: z.number() }) },
+      },
+    },
   },
   { pathPrefix: '/api' }, // every path starts with /api
 );

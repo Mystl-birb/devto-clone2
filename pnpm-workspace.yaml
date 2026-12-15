@@ -1,0 +1,4 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+// báo cho pnpm biết rằng các thư mục con trong apps và packages là các gói con trong workspace.

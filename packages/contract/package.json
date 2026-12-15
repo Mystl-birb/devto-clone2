@@ -1,0 +1,21 @@
+{
+  "name": "@devto/contract",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/index.js", 
+  
+"types": "dist/index.d.ts",
+"scripts": { "build": "tsc" },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  
+  "dependencies": {
+    "@ts-rest/core": "3.52.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  },
+  "private": true
+}

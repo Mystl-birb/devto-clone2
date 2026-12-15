@@ -1,7 +1,7 @@
 import { initClient } from '@ts-rest/core';
 import { contract } from '@devto/contract';
 
-const api = initClient(contract, { baseUrl: 'http://localhost:4000' });
+const api = initClient(contract, { baseUrl: process.env.API_URL ?? 'http://localhost:4000' });
 
 export const dynamic = 'force-dynamic'; // render on every request, not once at build
 

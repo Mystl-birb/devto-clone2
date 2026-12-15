@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // the browser calls /api/... on THIS site and Next forwards it to NestJS.
   // Same site = login cookies will just work later (no CORS problems).
   async rewrites() {
-    return [{ source: '/api/:path*', destination: 'http://localhost:4000/api/:path*' }];
+        return [{ source: '/api/:path*', destination: `${process.env.API_URL ?? 'http://localhost:4000'}/api/:path*` }];
   },
 };
 export default nextConfig;

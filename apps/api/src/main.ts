@@ -7,7 +7,8 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.use(cookieParser()); // turns the Cookie header into req.cookies
-  await app.listen(4000);
-  console.log('API running on http://localhost:4000');
+  const port = process.env.PORT ?? 4000; // Railway gives us PORT; on your computer it's 4000
+  await app.listen(port);
+  console.log(`API running on port ${port}`);
 }
 bootstrap();

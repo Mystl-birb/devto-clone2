@@ -49,18 +49,52 @@ main {
 }
 
 /* ===== Search box ===== */
-.search {
-  flex: 1; /* take the free space... */
-  max-width: 680px; /* ...but never wider than 680px */
+/* the wrapper takes the free space and is the "anchor" for absolute children */
+/* the wrapper (the <form>) now controls the WIDTH and is the anchor for the icon + text */
+.search-wrap {
+  position: relative;
+  flex: 1;          /* take the free space...      */
+  max-width: 680px; /* ...but never wider than 680 */
   height: 40px;
-  box-sizing: border-box;
-  padding: 6.5px 8px 6.5px 40px; /* 40px left = room for the search icon later */
+}
+
+/* the input simply fills the wrapper */
+.search {
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box; /* padding + border INSIDE the 100%, not added on top */
+  padding: 6.5px 142px 6.5px 40px; /* left: room for icon, right: room for Algolia text */
   border: 1px solid rgb(242, 242, 239);
   border-radius: 6px;
-  font: inherit; /* inputs don't inherit fonts by default */
+  font: inherit;
   color: inherit;
   background: #fff;
 }
+
+.search-icon {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search-powered {
+  position: absolute;
+  top: 3px;
+  right: 8px;
+  margin-top: 8px;
+  padding-left: 3px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 19.5px;
+  color: #717171;
+  background: #fff;
+  pointer-events: none;
+}
+
 
 /* ===== Buttons on the right ===== */
 .header-right {

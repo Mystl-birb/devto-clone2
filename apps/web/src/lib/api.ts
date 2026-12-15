@@ -7,7 +7,7 @@ import { contract } from '@devto/contract';
 export async function serverApi() {
   const cookieHeader = (await cookies()).toString();
   return initClient(contract, {
-    baseUrl: 'http://localhost:4000',
+    baseUrl: process.env.API_URL ?? 'http://localhost:4000',
     baseHeaders: { cookie: cookieHeader },
   });
 }

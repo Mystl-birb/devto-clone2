@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { HealthController } from './health/health.controller';
+import { PrismaModule } from './prisma/prisma.module';
+import { UsersController } from './users/users.controller';
 
-// A module groups related controllers and services. This is the root module.
 @Module({
-  controllers: [HealthController],
+  imports: [PrismaModule],
+  controllers: [HealthController, UsersController],
 })
 export class AppModule {}

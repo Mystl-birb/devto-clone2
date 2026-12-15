@@ -17,6 +17,7 @@
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-express": "^11.2.12",
+    "@prisma/client": "6.19.3",
     "@ts-rest/core": "3.52.1",
     "@ts-rest/nest": "3.52.1",
     "reflect-metadata": "^0.2.2",
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@nestjs/cli": "^11.0.24",
     "@types/node": "^22.20.8",
+    "prisma": "6.19.3",
     "typescript": "~5.9.3"
   },
   "private": true

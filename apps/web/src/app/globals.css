@@ -60,12 +60,13 @@ main {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: rgb(61, 61, 61);
+  color: rgb(75, 73, 67);                 /* pulled from dev.to */
   cursor: pointer;
 }
+.header-menu-btn svg { fill: currentColor; }   /* dev.to's icon has no fill of its own: it uses the text color */
 .header-menu-btn:hover {
-  background: rgba(64, 78, 211, 0.1);
-  color: rgb(64, 78, 211);
+  background: rgba(64, 78, 211, 0.1);     /* pulled from dev.to */
+  color: rgb(51, 62, 169);
 }
 @media (min-width: 768px) {
   .header-menu-btn { display: none; }
@@ -173,10 +174,19 @@ main {
   .header-right .btn:not(.btn-outline) { display: flex; }
 }
 
+.btn:hover {
+  background: rgba(64, 78, 211, 0.1);     /* pulled from dev.to: "Log in" hover */
+  color: rgb(51, 62, 169);
+}
 .btn-outline {
   color: #404ed3;
   border-color: #404ed3;
   font-weight: 500;
+}
+.btn-outline:hover {
+  background: rgb(64, 78, 211);           /* pulled from dev.to: "Create account" fills solid on hover */
+  border-color: rgb(51, 62, 169);
+  color: #fff;
 }
 /* ---------- logged-in header ---------- */
 .avatar {
@@ -455,8 +465,8 @@ body:has(.registration-section) {
   }
 }
 .story-author:hover {
-  background: rgba(0, 0, 0, 0.035);
-  color: rgb(23, 23, 23);
+  background: rgba(0, 0, 0, 0.035);       /* pulled from dev.to */
+  color: rgb(9, 9, 9);
 }
 .story-date {
   font-size: 12px;                        /* measured: 12px/15px */
@@ -498,8 +508,10 @@ body:has(.registration-section) {
   color: rgb(61, 61, 61);
   text-decoration: none;
 }
+/* dev.to: hover draws a 1px inner outline in the tag's own color (--tag-bg-hover comes from data later).
+   Not pulled: the fallback for tags with no color yet -> neutral grey. */
 .story-tag:hover {
-  background: rgba(212,161,116,0.1);       
+  box-shadow: inset 0 0 0 1px var(--tag-bg-hover, rgba(0, 0, 0, 0.1));
 }
 /* each tag has its own color on dev.to (it comes from data, not CSS).
    Later the .tsx can set style={{ '--tag-color': tag.color }}; until then: grey */
@@ -532,11 +544,12 @@ body:has(.registration-section) {
   text-decoration: none;
 }
 .story-btn:hover {
-  background: rgba(0, 0, 0, 0.035);
-  color: rgb(23, 23, 23);
+  background: rgba(0, 0, 0, 0.035);       /* pulled from dev.to */
+  color: rgb(9, 9, 9);
 }
 .story-btn > svg {
   margin-right: 4px;                      /* measured: comment icon -> number */
+  fill: currentColor;                     /* dev.to's comment icon takes the button's text color */
 }
 .story-reaction-icon {
   display: flex;
@@ -548,6 +561,11 @@ body:has(.registration-section) {
   border: 2px solid #fff;
   border-radius: 15px;
   background: rgb(249, 249, 248);
+}
+.story-reaction-icon img {
+  display: block;
+  width: 18px;                            /* pulled from dev.to: 18x18 image in the 28px circle */
+  height: 18px;
 }
 /* the words "reactions" / "comments" are hidden on phones (only numbers), like dev.to */
 .story-btn-label { display: none; }

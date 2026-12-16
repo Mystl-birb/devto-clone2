@@ -55,24 +55,18 @@ export function PostCard({ post }: { post: PostCardData }) {
               {/* dev.to hides the reactions button completely when there are none */}
               {post.reactionsCount > 0 && (
                 <Link href={url} className="story-btn">
-                  <span className="story-reaction-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        fill="rgb(220, 38, 38)"
-                        d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-                      />
-                    </svg>
+                    <span className="story-reaction-icon">
+                    {/* dev.to's own image, downloaded into public/reactions/ */}
+                    <img src="/reactions/sparkle-heart.svg" alt="" width={18} height={18} />
                   </span>
                   {post.reactionsCount}
                   <span className="story-btn-label">&nbsp;{plural(post.reactionsCount, 'reaction')}</span>
                 </Link>
               )}
               <Link href={`${url}#comments`} className="story-btn">
+                 {/* dev.to's comment icon (copied from its HTML with Playwright) */}
                 <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"
-                  />
+                  <path d="M10.5 5h3a6 6 0 110 12v2.625c-3.75-1.5-9-3.75-9-8.625a6 6 0 016-6zM12 15.5h1.5a4.501 4.501 0 001.722-8.657A4.5 4.5 0 0013.5 6.5h-3A4.5 4.5 0 006 11c0 2.707 1.846 4.475 6 6.36V15.5z" />
                 </svg>
                 {/* 0 comments -> "Add Comment", otherwise "12 comments" */}
                 {post.commentsCount > 0 ? (

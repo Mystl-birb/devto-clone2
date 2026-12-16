@@ -510,10 +510,49 @@ body:has(.registration-section) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 36px;                           /* measured: row of 36px buttons */
-  margin-left: -2px;
+  margin-left: -2px;                      /* height now comes from the buttons: 36px, or 32px with no reactions */
   font-size: 14px;
   line-height: 17.5px;
+}
+
+/* ----- reactions + comments buttons (measured on dev.to) ----- */
+.story-details {
+  display: flex;
+  margin-left: -8px;                      /* measured: buttons stick out so their icons line up with the title */
+}
+.story-btn {
+  display: flex;
+  align-items: center;
+  padding: 3px 11px 3px 7px;              /* measured */
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 24px;
+  color: rgb(61, 61, 61);                 /* measured */
+  text-decoration: none;
+}
+.story-btn:hover {
+  background: rgba(0, 0, 0, 0.035);
+  color: rgb(23, 23, 23);
+}
+.story-btn > svg {
+  margin-right: 4px;                      /* measured: comment icon -> number */
+}
+.story-reaction-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;                            /* measured: 18px icon in a 28px circle */
+  height: 28px;
+  margin-right: 3.5px;                    /* measured gap between circle and number */
+  border: 2px solid #fff;
+  border-radius: 15px;
+  background: rgb(249, 249, 248);
+}
+/* the words "reactions" / "comments" are hidden on phones (only numbers), like dev.to */
+.story-btn-label { display: none; }
+@media (min-width: 640px) {
+  .story-btn-label { display: inline; }
 }
 .story-bottom small {
   margin-left: auto;                      /* reading time sits on the right */

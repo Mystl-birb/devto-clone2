@@ -19,6 +19,8 @@ export const PostCardSchema = z.object({
   tags: z.array(z.string()),
   coverImageUrl: z.string().nullable(),
   readingTime: z.number(),
+  reactionsCount: z.number(),
+  commentsCount: z.number(),
   createdAt: z.string(), // ISO date text
   author: z.object({
     username: z.string(),
@@ -27,6 +29,9 @@ export const PostCardSchema = z.object({
   }),
 });
 export type PostCard = z.infer<typeof PostCardSchema>; // the TypeScript type, made from the schema
+// The 3 feed tabs. One list used by the API (to validate ?sort=) AND the website (to build the tabs)
+export const FeedSortSchema = z.enum(['relevant', 'latest', 'top']);
+export type FeedSort = z.infer<typeof FeedSortSchema>; // = 'relevant' | 'latest' | 'top'
 
 const c = initContract();
 
@@ -51,8 +56,9 @@ export const contract = c.router(
       list: {
         method: 'GET',
         path: '/posts',
-        query: z.object({
+                query: z.object({
           page: z.coerce.number().int().min(1).default(1), // ?page=2 arrives as text; coerce turns it into a number
+          sort: FeedSortSchema.default('relevant'), // ?sort=latest ; missing = relevant (like dev.to's home page)
         }),
         responses: {
           200: z.object({ posts: z.array(PostCardSchema), hasMore: z.boolean() }),

@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-   "scripts": {
+  "scripts": {
     "dev": "nest start --watch",
-    "build": "prisma generate && nest build",
+    "build": "pnpm --filter @devto/contract build && prisma generate && nest build",
     "start": "node dist/main.js",
     "start:prod": "prisma migrate deploy && node dist/main.js",
     "import:devto": "node --env-file-if-exists=.env scripts/import-devto.mts"
@@ -30,6 +30,7 @@
     "passport-google-oauth20": "^2.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "sanitize-html": "^2.18.2",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -38,6 +39,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
     "@types/passport-google-oauth20": "^2.0.17",
+    "@types/sanitize-html": "^2.16.2",
     "prisma": "6.19.3",
     "typescript": "~5.9.3"
   },

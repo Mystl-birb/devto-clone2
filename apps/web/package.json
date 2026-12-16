@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   
-  "scripts": { "dev": "next dev -p 3000", "build": "next build", "start": "next start" },
+  "scripts": { "dev": "next dev -p 3000", "build": "pnpm --filter @devto/contract build && next build", "start": "next start" },
   "keywords": [],
   "author": "",
   "license": "ISC",

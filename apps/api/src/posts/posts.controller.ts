@@ -1,10 +1,32 @@
 import { Controller } from '@nestjs/common';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
 import { contract, type FeedSort } from '@devto/contract';
+import type { Post as PostRow, User } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { cleanHtml } from './clean-html';
 
 const PAGE_SIZE = 20;
 const TOP_DAYS = 7; // "Top" = most reactions in the last 7 days (dev.to's /top/week)
+
+// DB row -> what a card needs (never the author's email!). Used by the feed AND the post page.
+function toCard(p: PostRow & { author: User }) {
+  return {
+    id: p.id,
+    slug: p.slug,
+    title: p.title,
+    tags: p.tags,
+    coverImageUrl: p.coverImageUrl,
+    readingTime: p.readingTime,
+    reactionsCount: p.reactionsCount,
+    commentsCount: p.commentsCount,
+    createdAt: p.createdAt.toISOString(),
+    author: {
+      username: p.author.username,
+      name: p.author.name,
+      avatarUrl: p.author.avatarUrl,
+    },
+  };
+}
 
 @Controller()
 export class PostsController {
@@ -19,31 +41,30 @@ export class PostsController {
       const posts =
         query.sort === 'relevant' ? await this.relevantPage(skip, take) : await this.simplePage(query.sort, skip, take);
 
-      const hasMore = posts.length > PAGE_SIZE;
-      const pagePosts = posts.slice(0, PAGE_SIZE);
-
       return {
         status: 200,
         body: {
-          hasMore,
-          // only send what the card needs (never the author's email!)
-          posts: pagePosts.map((p) => ({
-            id: p.id,
-            slug: p.slug,
-            title: p.title,
-            tags: p.tags,
-            coverImageUrl: p.coverImageUrl,
-            readingTime: p.readingTime,
-            reactionsCount: p.reactionsCount,
-            commentsCount: p.commentsCount,
-            createdAt: p.createdAt.toISOString(),
-            author: {
-              username: p.author.username,
-              name: p.author.name,
-              avatarUrl: p.author.avatarUrl,
-            },
-          })),
+          hasMore: posts.length > PAGE_SIZE,
+          posts: posts.slice(0, PAGE_SIZE).map(toCard),
         },
+      };
+    });
+  }
+
+  // One full post: /api/posts/:username/:slug
+  @TsRestHandler(contract.posts.get)
+  get() {
+    return tsRestHandler(contract.posts.get, async ({ params }) => {
+      const post = await this.prisma.post.findFirst({
+        // the slug AND the author's username must match (like dev.to's /username/slug)
+        where: { slug: params.slug, author: { username: params.username } },
+        include: { author: true },
+      });
+      if (!post) return { status: 404, body: { message: 'Post not found' } };
+
+      return {
+        status: 200,
+        body: { ...toCard(post), bodyHtml: cleanHtml(post.bodyHtml) },
       };
     });
   }

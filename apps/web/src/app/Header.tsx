@@ -10,9 +10,10 @@ export async function Header() {
     <header className="header">
       <div className="header-inner">
         <button className="header-menu-btn" type="button" aria-label="Open menu">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-    <path d="M4 6h16M4 12h16M4 18h16" />
-  </svg>
+            {/* dev.to's menu icon (copied from its HTML with Playwright) */}
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 4h18v2H3V4zm0 7h18v2H3v-2zm0 7h18v2H3v-2z" />
+          </svg>
 </button>
         <Link href="/" className="logo">
           <img src="/devto-logo.webp" alt="DEV Community" width={50} height={40} />

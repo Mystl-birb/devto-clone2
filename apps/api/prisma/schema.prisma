@@ -18,8 +18,9 @@ enum Role {
 // One model = one table
 model User {
   id        String   @id @default(cuid()) // primary key, auto-generated unique id
-  email     String   @unique              // no two users with the same email
+  email     String?   @unique              
   googleId  String?  @unique              // Google's id for this person (null for dev-login users)
+    devtoUserId Int?   @unique              // dev.to's id for this person (only for imported users)
   username  String   @unique              // used in URLs: /quocdung
   name      String
   avatarUrl String?                       // ? = optional (can be NULL)
@@ -30,15 +31,19 @@ model User {
 }
 model Post {
   id            String   @id @default(cuid())
+  devtoId       Int?     @unique              // dev.to's article id (only for imported posts) -> lets re-imports update instead of duplicate
   slug          String   @unique              // used in URLs: /quocdung/my-first-post
   title         String
   bodyHtml      String                        // the article content as HTML
   coverImageUrl String?
   tags          String[]                      // Postgres can store a list of text
   readingTime   Int      @default(1)          // minutes
+  reactionsCount Int     @default(0)          // likes, unicorns, ... (for now: copied from dev.to)
+  commentsCount  Int     @default(0)
   createdAt     DateTime @default(now())
   author        User     @relation(fields: [authorId], references: [id])
   authorId      String                        // the foreign key: which user wrote it
 
   @@index([createdAt])                        // makes "newest first" fast
+  @@index([reactionsCount])                   // makes "Top" (most reactions first) fast
 }

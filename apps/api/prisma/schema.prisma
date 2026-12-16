@@ -26,4 +26,19 @@ model User {
   role      Role     @default(USER)
   banned    Boolean  @default(false)
   createdAt DateTime @default(now())
+  posts     Post[]                          // one user has many posts
+}
+model Post {
+  id            String   @id @default(cuid())
+  slug          String   @unique              // used in URLs: /quocdung/my-first-post
+  title         String
+  bodyHtml      String                        // the article content as HTML
+  coverImageUrl String?
+  tags          String[]                      // Postgres can store a list of text
+  readingTime   Int      @default(1)          // minutes
+  createdAt     DateTime @default(now())
+  author        User     @relation(fields: [authorId], references: [id])
+  authorId      String                        // the foreign key: which user wrote it
+
+  @@index([createdAt])                        // makes "newest first" fast
 }

@@ -29,6 +29,10 @@ export const PostCardSchema = z.object({
   }),
 });
 export type PostCard = z.infer<typeof PostCardSchema>; // the TypeScript type, made from the schema
+export const PostSchema = PostCardSchema.extend({
+  bodyHtml: z.string(),
+});
+export type Post = z.infer<typeof PostSchema>;
 // The 3 feed tabs. One list used by the API (to validate ?sort=) AND the website (to build the tabs)
 export const FeedSortSchema = z.enum(['relevant', 'latest', 'top']);
 export type FeedSort = z.infer<typeof FeedSortSchema>; // = 'relevant' | 'latest' | 'top'
@@ -64,7 +68,16 @@ export const contract = c.router(
           200: z.object({ posts: z.array(PostCardSchema), hasMore: z.boolean() }),
         },
       },
+      get: {
+        method: 'GET',
+        path: '/posts/:username/:slug', // :username and :slug are filled from the URL
+        pathParams: z.object({ username: z.string(), slug: z.string() }),
+        responses: {
+          200: PostSchema,
+          404: z.object({ message: z.string() }),
+        },
     },
+  },
     auth: {
       me: {
         method: 'GET',

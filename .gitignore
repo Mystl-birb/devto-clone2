@@ -3,3 +3,4 @@ dist
 .next
 .env
 # .env dùng để lưu trữ các thông tin cá nhân như api keys, login credentials
+measure-*.png

@@ -11,6 +11,23 @@ export const MeSchema = z.object({
   role: z.enum(['USER', 'ADMIN']),
 });
 
+// One post as shown in the feed (a "card"): no body, just what the card needs
+export const PostCardSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  title: z.string(),
+  tags: z.array(z.string()),
+  coverImageUrl: z.string().nullable(),
+  readingTime: z.number(),
+  createdAt: z.string(), // ISO date text
+  author: z.object({
+    username: z.string(),
+    name: z.string(),
+    avatarUrl: z.string().nullable(),
+  }),
+});
+export type PostCard = z.infer<typeof PostCardSchema>; // the TypeScript type, made from the schema
+
 const c = initContract();
 
 // Our whole API, described in one place.
@@ -28,6 +45,18 @@ export const contract = c.router(
         method: 'GET',
         path: '/users/count',
         responses: { 200: z.object({ count: z.number() }) },
+      },
+    },
+        posts: {
+      list: {
+        method: 'GET',
+        path: '/posts',
+        query: z.object({
+          page: z.coerce.number().int().min(1).default(1), // ?page=2 arrives as text; coerce turns it into a number
+        }),
+        responses: {
+          200: z.object({ posts: z.array(PostCardSchema), hasMore: z.boolean() }),
+        },
       },
     },
     auth: {

@@ -9,6 +9,11 @@ export async function Header() {
   return (
     <header className="header">
       <div className="header-inner">
+        <button className="header-menu-btn" type="button" aria-label="Open menu">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+</button>
         <Link href="/" className="logo">
           <img src="/devto-logo.webp" alt="DEV Community" width={50} height={40} />
         </Link>

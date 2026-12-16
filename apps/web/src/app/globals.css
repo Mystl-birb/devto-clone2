@@ -39,11 +39,36 @@ main {
   max-width: 1380px;
   height: 100%;
   margin: 0 auto; /* center horizontally */
-  padding: 0 16px;
+  padding: 0;      /* phones: measured 0 (the menu button brings its own space) */
   box-sizing: border-box;
   display: flex; /* items in a row */
   align-items: center; /* vertically centered */
-  gap: 16px;
+}
+@media (min-width: 768px) {
+  .header-inner { padding: 0 16px; gap: 16px; }  /* measured at 1280px */
+}
+
+/* ===== Hamburger menu button (phones only) ===== */
+.header-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 8px;                 /* measured: 40px button in a 56px slot */
+  padding: 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(61, 61, 61);
+  cursor: pointer;
+}
+.header-menu-btn:hover {
+  background: rgba(64, 78, 211, 0.1);
+  color: rgb(64, 78, 211);
+}
+@media (min-width: 768px) {
+  .header-menu-btn { display: none; }
 }
 
 /* ===== Logo ===== */
@@ -59,16 +84,21 @@ main {
 /* the wrapper takes the free space and is the "anchor" for absolute children */
 /* the wrapper (the <form>) now controls the WIDTH and is the anchor for the icon + text */
 .search-wrap {
+  display: none;    /* phones: no search box (measured at 375px) */
   position: relative;
   flex: 1;          /* take the free space...      */
   max-width: 680px; /* ...but never wider than 680 */
-  height: 40px;
+  height: 39px;     /* measured */
+}
+
+@media (min-width: 768px) {
+  .search-wrap { display: block; }
 }
 
 /* the input simply fills the wrapper */
 .search {
   width: 100%;
-  height: 40px;
+  height: 39px;     /* measured */
   box-sizing: border-box; /* padding + border INSIDE the 100%, not added on top */
   padding: 6.5px 142px 6.5px 40px; /* left: room for icon, right: room for Algolia text */
   border: 1px solid rgb(242, 242, 239);
@@ -118,6 +148,7 @@ main {
 /* ===== Buttons on the right ===== */
 .header-right {
   margin-left: auto; /* push to the right edge */
+  margin-right: 8px; /* measured: last button has mr-2 */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -131,9 +162,15 @@ main {
   padding: 7px 15px;
   border: 1px solid transparent; /* same size as the outlined button */
   border-radius: 6px;
-  color: inherit;
+  color: rgb(90, 88, 82); /* measured: "Log in" */
   text-decoration: none;
   white-space: nowrap; /* never wrap "Create account" onto 2 lines */
+}
+
+/* phones: only "Create account" stays in the header */
+.header-right .btn:not(.btn-outline) { display: none; }
+@media (min-width: 768px) {
+  .header-right .btn:not(.btn-outline) { display: flex; }
 }
 
 .btn-outline {
@@ -158,15 +195,20 @@ main {
 }
 
 /* ---------- login page (measured on dev.to/enter) ---------- */
+/* the sign-up page is plain white on dev.to (no grey page background) */
+body:has(.registration-section) {
+  background: #fff;
+}
 .registration-section {
-  background: #ffffff;   /* the white card */
-  padding: 8px;          /* measured */
+  background: #ffffff;
+  padding: 16px;         /* measured: crayons-layout padding */
 }
 
 .registration {
   max-width: 640px;            /* measured */
   margin: 0 auto;              /* center it */
-  padding: 24px 48px 48px;     
+  padding: 24px 48px 48px;     /* measured */
+  border-radius: 6px;
   text-align: center;
   color: rgb(55, 53, 47);
 }
@@ -190,8 +232,7 @@ main {
 .registration-providers {
   display: flex;
   flex-direction: column;
-  gap: 12px;                        
-  margin-top: 0 0 16px;                 
+  gap: 12px;                        /* measured */
 }
 .registration-button {
   display: flex;
@@ -200,16 +241,26 @@ main {
   background: rgb(255, 255, 255);
   border: 1px solid rgb(242, 242, 239);
   border-radius: 6px;
-  color: #000;
+  color: rgb(55, 53, 47);           /* measured */
   font-size: 14px;
-  font-weight: 400;                 
+  font-weight: 500;                 /* measured: fw-medium */
   text-decoration: none;
   line-height: 21px;
 }
+/* dev.to centers the text in the space RIGHT of the icon (not on the whole button) */
 .registration-button span {
-  flex: 1;                          /* the text takes all space left of the icon */
-  margin-right: 24px;               /* = icon width, so the text is centered on the whole button */
+  flex: 1;
 }
+/* our icon files fill the whole 24px box; dev.to's logos have padding inside it.
+   padding shrinks the drawn logo to dev.to's measured size (box stays 24x24). */
+.registration-button img {
+  flex-shrink: 0;
+}
+.registration-button img[src$="icon-apple.svg"],
+.registration-button img[src$="icon-github.svg"] { padding: 2px; }   /* 24px -> 20px */
+.registration-button img[src$="icon-google.svg"],
+.registration-button img[src$="icon-x.svg"],
+.registration-button img[src$="icon-email.svg"] { padding: 1px; }    /* -> 18 / 22 / 20px */
 .registration-button:hover {
   background: rgba(0, 0, 0, 0.035); 
 }
@@ -237,7 +288,8 @@ main {
 }
 
 .registration-login {
-  font-size: 16px;           
+  margin: 0;
+  font-size: 16px;
   font-weight: 400;
   color: rgb(36,36,36);       
 }
@@ -247,6 +299,15 @@ main {
   gap: 8px;
   margin-top: 24px;
 }
+.login-dev input,
+.login-dev button {
+  font: inherit;
+}
+.login-dev button {
+  justify-content: center;
+  background: #fff;
+  cursor: pointer;
+}
 .login-dev input {
   padding: 8px;
   border: 1px solid rgb(212, 212, 212);
@@ -254,3 +315,211 @@ main {
 }
 .login-or { color: rgb(113, 113, 113); font-size: 14px; }
 .login-error { color: #dc2626; }
+
+
+/* ===== Home page: 3 columns ===== */
+.home {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;                 /* measured at 375px: cards touch the screen edges */
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0;
+}
+.left-sidebar,
+.right-sidebar { display: none; }
+
+@media (min-width: 768px) {
+  .home { grid-template-columns: 2fr 5fr; padding: 8px; }   /* measured at 800px */
+  .left-sidebar { display: block; }
+}
+
+@media (min-width: 1024px) {
+  .home { grid-template-columns: 240px 2fr 1fr; gap: 16px; padding: 16px; }  /* measured at 1280px */
+  .right-sidebar { display: block; }
+}
+
+/* ----- left sidebar ----- */
+.left-sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sidebar-link {
+  display: flex;
+  padding: 8px 16px;                      /* measured: 240x40 */
+  border-radius: 6px;
+  color: rgb(90, 88, 82);                 /* measured */
+  text-decoration: none;
+}
+.sidebar-link:hover {
+  background: rgba(64,78,211, 0.1);     
+  color: rgb(51,62,169);               
+}
+
+/* ----- feed tabs ----- */
+.feed-tabs {
+  display: flex;
+  overflow: auto;                          /* phones: tabs scroll sideways instead of wrapping */
+  padding: 4px 0;                          /* measured */
+  margin: 4px 0;                           /* phones: 51px header strip above the first card */
+  font-size: 18px;                         /* measured */
+  line-height: 27px;
+}
+@media (min-width: 768px) {
+  .feed-tabs { margin: -4px 0 4px; }       /* first card starts 8px below the 35px tabs */
+}
+.feed-tab {
+  display: inline-flex;
+  padding: 4px 12px;                       /* measured: 35px tall */
+  border-radius: 6px;
+  color: rgb(87, 87, 87);
+  text-decoration: none;
+}
+.feed-tab:hover {
+  background: #fff;
+  color: rgb(64, 78, 211);
+}
+.feed-tab-active {
+  font-weight: 700;                       
+  color: rgb(9, 9, 9);                   
+}
+
+/* ----- one post card ("story") ----- */
+.story {
+  position: relative;
+  background: #fff;
+  /* dev.to's trick: 8px corners, but 0 when the card touches the screen edges (mobile) */
+  border-radius: max(0px, min(8px, calc((100vw - 4px - 100%) * 9999))) / 8px;
+  margin-bottom: 8px;
+  box-shadow: rgba(55, 53, 47, 0.07) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 1px 2px 0px;
+}
+.story-body {
+  padding: 16px 16px 12px;                /* measured at 375px */
+}
+@media (min-width: 640px) {
+  .story-body { padding: 16px; }          /* measured at 700px */
+}
+@media (min-width: 768px) {
+  .story-body { padding: 20px; }          /* measured at 800px+ */
+}
+.story-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;                               /* avatar -> name */
+  margin-bottom: 12px;                    /* measured below 768px */
+  font-size: 14px;
+  line-height: 17.5px;
+}
+@media (min-width: 768px) {
+  .story-top { margin-bottom: 8px; }      /* measured at 800px+ */
+}
+/* from 768px: title, tags and bottom row line up with the author name (32px avatar + 8px gap) */
+@media (min-width: 768px) {
+  .story-indention { padding-left: 40px; }
+}
+.story-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.story-avatar-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #404ed3;
+  color: #fff;
+  font-weight: 700;
+}
+.story-author-row {
+  height: 17.5px;                         /* measured at 375px */
+}
+/* phones: the name is plain text */
+.story-author {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgb(90, 88, 82);                 /* measured at 375px */
+  text-decoration: none;
+}
+/* from 768px the name is a small "ghost button": padded box pulled back with negative margins */
+@media (min-width: 768px) {
+  .story-author-row { height: 18px; }     /* measured: name row is 18px tall */
+  .story-author {
+    display: inline-block;
+    padding: 4px;
+    margin: -8px 0 -8px -4px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    line-height: 24px;
+    color: rgb(61, 61, 61);               /* measured */
+  }
+}
+.story-author:hover {
+  background: rgba(0, 0, 0, 0.035);
+  color: rgb(23, 23, 23);
+}
+.story-date {
+  font-size: 12px;                        /* measured: 12px/15px */
+  line-height: 15px;
+  color: rgb(120, 118, 111);              /* measured */
+}
+
+.story-title {
+  margin: 0 0 4px;                        /* measured: 4px above tags */
+  font-size: 20px;                        /* measured at 375px */
+  line-height: 25px;
+  font-weight: 700;
+}
+@media (min-width: 640px) {
+  .story-title { font-size: 24px; line-height: 30px; }  /* measured at 700px+ */
+}
+.story-title a {
+  display: block;
+  color: rgb(55, 53, 47);                 /* measured */
+  text-decoration: none;
+}
+.story-title a:hover {
+  color: rgb(51,62,169);                
+}
+.story-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0 0 8px -4px;                   /* measured: tags stick out 4px to the left */
+  font-size: 14px;
+  line-height: 21px;
+  color: rgb(61, 61, 61);
+}
+.story-tag {
+  display: flex;
+  align-items: center;
+  padding: 4px 7px;                       /* measured: 29px tall */
+  border-radius: 6px;
+  color: rgb(61, 61, 61);
+  text-decoration: none;
+}
+.story-tag:hover {
+  background: rgba(212,161,116,0.1);       
+}
+/* each tag has its own color on dev.to (it comes from data, not CSS).
+   Later the .tsx can set style={{ '--tag-color': tag.color }}; until then: grey */
+.story-tag-hash {
+  color: var(--tag-color, rgb(155, 153, 146));
+}
+.story-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;                           /* measured: row of 36px buttons */
+  margin-left: -2px;
+  font-size: 14px;
+  line-height: 17.5px;
+}
+.story-bottom small {
+  margin-left: auto;                      /* reading time sits on the right */
+  margin-right: 8px;
+  font-size: 12px;                        /* measured */
+  line-height: 15px;
+  color: rgb(120, 118, 111);
+}
+.feed-loading { min-height: 40px; text-align: center; color: rgb(113, 113, 113); }

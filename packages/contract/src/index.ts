@@ -34,6 +34,14 @@ export const PostSchema = PostCardSchema.extend({
 });
 export type Post = z.infer<typeof PostSchema>;
 // The 3 feed tabs. One list used by the API (to validate ?sort=) AND the website (to build the tabs)
+// A post as a plain link (sidebar lists): just enough to show the title and build the URL
+export const PostLinkSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  slug: z.string(),
+  username: z.string(),
+});
+export type PostLink = z.infer<typeof PostLinkSchema>;
 export const FeedSortSchema = z.enum(['relevant', 'latest', 'top']);
 export type FeedSort = z.infer<typeof FeedSortSchema>; // = 'relevant' | 'latest' | 'top'
 
@@ -77,6 +85,13 @@ export const contract = c.router(
           404: z.object({ message: z.string() }),
         },
     },
+          trending: {
+        method: 'GET',
+        path: '/posts/trending',
+        responses: {
+          200: z.object({ posts: z.array(PostLinkSchema) }),
+        },
+      },
   },
     auth: {
       me: {

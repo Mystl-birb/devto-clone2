@@ -3,6 +3,7 @@ import type { FeedSort } from '@devto/contract';
 import { serverApi } from '../../lib/api';
 import { LeftSidebar } from './LeftSidebar';
 import { InfiniteFeed } from './InfiniteFeed';
+import { RightSidebar } from './RightSidebar';
 
 // The 3 tabs, with the same URLs as dev.to
 const TABS: { sort: FeedSort; label: string; href: string }[] = [
@@ -13,10 +14,15 @@ const TABS: { sort: FeedSort; label: string; href: string }[] = [
 
 // The whole home page layout. Each tab's page.tsx renders this with its own `sort`.
 export async function HomeFeed({ sort }: { sort: FeedSort }) {
-  const api = await serverApi();
-  const res = await api.posts.list({ query: { page: 1, sort } });
+    const api = await serverApi();
+  // ask for the feed AND the sidebar at the same time, then wait for both
+  const [res, trendingRes] = await Promise.all([
+    api.posts.list({ query: { page: 1, sort } }),
+    api.posts.trending(),
+  ]);
   const posts = res.status === 200 ? res.body.posts : [];
   const hasMore = res.status === 200 ? res.body.hasMore : false;
+  const trending = trendingRes.status === 200 ? trendingRes.body.posts : [];
 
   return (
     <div className="home">
@@ -41,7 +47,7 @@ export async function HomeFeed({ sort }: { sort: FeedSort }) {
         <InfiniteFeed key={sort} sort={sort} firstPage={posts} firstHasMore={hasMore} />
       </div>
 
-      <aside className="right-sidebar">{/* Lesson 10: "Active discussions" etc. */}</aside>
+      <RightSidebar trending={trending} />
     </div>
   );
 }

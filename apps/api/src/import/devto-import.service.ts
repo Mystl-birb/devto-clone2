@@ -1,0 +1,184 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { PrismaService } from '../prisma/prisma.service';
+
+// Copies real articles from dev.to's public API into OUR database, every hour,
+// and deletes imported posts older than KEEP_DAYS so the database stays small.
+
+const API = 'https://dev.to/api';
+const PER_PAGE = 30; // articles per list request
+const PER_LIST = 60; // how many to take from each list per run
+const DELAY_MS = 360; // pause between requests, so we never flood dev.to's free API
+const KEEP_DAYS = 10; // imported posts older than this are deleted (and never imported)
+
+// Popular ones feed "Relevant" and "Top"; latest ones feed "Latest"
+const LISTS = ['/articles', '/articles/latest'];
+
+// ---- The shape of dev.to's JSON (only the fields we use) -------------------
+type DevtoListItem = {
+  id: number;
+  published_at: string; // ISO date text
+};
+
+type DevtoArticle = {
+  id: number;
+  slug: string;
+  title: string;
+  body_html: string; // only in the SINGLE-article endpoint, not in the list
+  cover_image: string | null;
+  tags: string[];
+  reading_time_minutes: number;
+  published_at: string;
+  public_reactions_count: number;
+  comments_count: number;
+  user: {
+    user_id: number;
+    username: string;
+    name: string;
+    profile_image_90: string;
+  };
+};
+
+// ---- Helpers ---------------------------------------------------------------
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Download a URL and parse its JSON, retrying politely if dev.to says "slow down"
+async function getJson<T>(url: string): Promise<T> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'devto-clone-import', Accept: 'application/json' },
+    });
+    if (res.ok) return (await res.json()) as T;
+    if (res.status === 429) {
+      // 429 = "Too Many Requests": wait longer each time, then retry
+      await sleep(5000 * attempt);
+      continue;
+    }
+    throw new Error(`${res.status} ${res.statusText} for ${url}`);
+  }
+  throw new Error(`still rate-limited after 3 tries: ${url}`);
+}
+
+@Injectable()
+export class DevtoImportService {
+  private readonly logger = new Logger(DevtoImportService.name); // prints "[DevtoImportService] ..."
+  private running = false; // true while an import is in progress
+
+  constructor(private prisma: PrismaService) {}
+
+  // Every hour, at minute 0 (01:00, 02:00, ...)
+  @Cron('0 * * * *')
+  async scheduledImport() {
+    await this.run();
+  }
+
+  // One full import + cleanup. Used by the hourly cron AND by "pnpm import:devto".
+  async run() {
+    if (this.running) {
+      this.logger.warn('An import is already running, skipping this one');
+      return;
+    }
+    this.running = true;
+    try {
+      const result = await this.importArticles();
+      const deleted = await this.deleteOldPosts();
+      this.logger.log(
+        `Import done: ${result.saved} saved, ${result.failed} failed, ${deleted} old posts deleted`,
+      );
+    } catch (err) {
+      // never let a failed import crash the API
+      this.logger.error(`Import failed: ${(err as Error).message}`);
+    } finally {
+      this.running = false; // runs whether it worked or not
+    }
+  }
+
+  // The date before which posts are "too old"
+  private cutoff() {
+    return new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000);
+  }
+
+  // Step 1: collect up to PER_LIST recent article ids from ONE list
+  private async collectIds(listPath: string) {
+    const cutoff = this.cutoff();
+    const ids: number[] = [];
+    for (let page = 1; ids.length < PER_LIST && page <= 10; page++) {
+      const list = await getJson<DevtoListItem[]>(`${API}${listPath}?per_page=${PER_PAGE}&page=${page}`);
+      if (list.length === 0) break; // dev.to ran out of articles
+      // skip posts we'd delete anyway
+      ids.push(...list.filter((a) => new Date(a.published_at) >= cutoff).map((a) => a.id));
+      await sleep(DELAY_MS);
+    }
+    return ids.slice(0, PER_LIST);
+  }
+
+  // Step 2: download each full article and save it
+  private async importArticles() {
+    const ids: number[] = [];
+    for (const listPath of LISTS) ids.push(...(await this.collectIds(listPath)));
+    const uniqueIds = [...new Set(ids)]; // a post can be in both lists: keep each id once
+
+    let saved = 0;
+    let failed = 0;
+    for (const id of uniqueIds) {
+      try {
+        const article = await getJson<DevtoArticle>(`${API}/articles/${id}`);
+        await this.saveArticle(article);
+        saved++;
+      } catch (err) {
+        // one bad article (deleted, name clash, ...) shouldn't stop the whole import
+        failed++;
+        this.logger.warn(`skipped article ${id}: ${(err as Error).message.split('\n').pop()}`);
+      }
+      await sleep(DELAY_MS);
+    }
+    return { saved, failed };
+  }
+
+  // Save ONE article and its author. upsert = update if it exists, insert if not.
+  private async saveArticle(a: DevtoArticle) {
+    const author = await this.prisma.user.upsert({
+      where: { devtoUserId: a.user.user_id },
+      update: { name: a.user.name || a.user.username, avatarUrl: a.user.profile_image_90 },
+      create: {
+        devtoUserId: a.user.user_id,
+        username: a.user.username,
+        name: a.user.name || a.user.username,
+        avatarUrl: a.user.profile_image_90,
+      },
+    });
+
+    const fields = {
+      title: a.title,
+      bodyHtml: a.body_html,
+      coverImageUrl: a.cover_image,
+      tags: a.tags,
+      readingTime: a.reading_time_minutes,
+      reactionsCount: a.public_reactions_count,
+      commentsCount: a.comments_count,
+    };
+    await this.prisma.post.upsert({
+      where: { devtoId: a.id },
+      update: fields, // already imported: refresh text and counts
+      create: {
+        ...fields,
+        devtoId: a.id,
+        slug: a.slug,
+        createdAt: new Date(a.published_at), // keep dev.to's date so "newest first" matches dev.to
+        authorId: author.id,
+      },
+    });
+  }
+
+  // Step 3: delete imported posts older than KEEP_DAYS, then imported authors with no posts left
+  private async deleteOldPosts() {
+    const { count } = await this.prisma.post.deleteMany({
+      // devtoId not null = ONLY imported posts. Posts our own users write are never touched.
+      where: { devtoId: { not: null }, createdAt: { lt: this.cutoff() } }, // lt = "less than" (older)
+    });
+    await this.prisma.user.deleteMany({
+      where: { devtoUserId: { not: null }, posts: { none: {} } }, // imported AND has no posts
+    });
+    return count;
+  }
+}

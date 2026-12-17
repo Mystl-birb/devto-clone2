@@ -95,6 +95,15 @@ export class PostsController {
     });
   }
 
+  // POST /api/posts/preview: the editor's Preview tab. Same renderer as Publish, so what you see is what you get.
+  @TsRestHandler(contract.posts.preview)
+  preview(@Req() req: Request) {
+    return tsRestHandler(contract.posts.preview, async ({ body }) => {
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      if (!user) return { status: 401, body: { message: 'Log in to preview' } };
+      return { status: 200, body: { bodyHtml: renderMarkdown(body.bodyMarkdown) } };
+    });
+  }
   // dev.to style: "my-first-post-3k9a". Slugs are unique, so retry on the (rare) collision.
   private async uniqueSlug(title: string) {
     for (;;) {

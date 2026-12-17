@@ -3660,7 +3660,7 @@ div.highlight .highlight {
 .editor-label { display: flex; flex: 1; align-items: center; font-weight: 500; }
 .editor-label span { display: none; margin-right: 8px; white-space: nowrap; }
 @media (min-width: 640px) { .editor-label span { display: inline-block; } }
-.editor-tabs { display: flex; margin-left: auto; }
+.editor-tabs { display: flex; align-items: flex-end; height: 50px; margin-left: auto; }  /* measured: nav y3 h50, tabs y13 h40 */
 .editor-tabs ul { display: flex; margin: 0; padding: 0; list-style: none; }
 .editor-tab {                                  /* .crayons-tabs__item */
   display: inline-flex;
@@ -3700,10 +3700,18 @@ div.highlight .highlight {
 }
 @media (min-width: 768px) { .editor-content { grid-column-end: span 2; } }
 @media (min-width: 1024px) { .editor-content { grid-column: 2 / 2; } }
-.editor-top { padding: 12px; border-radius: 6px 6px 0 0; }          /* .text-padding: 12 / 32 48 / 32 64 */
-.editor-body { flex: 1 0 auto; display: flex; flex-direction: column; padding: 12px; border-radius: 0 0 6px 6px; }
-@media (min-width: 768px) { .editor-top, .editor-body { padding: 32px 48px; } }
-@media (min-width: 1024px) { .editor-top, .editor-body { padding: 32px 64px; } }
+/* dev.to's --content-padding-y/x: 12/12 -> 768: 32/48 -> 1024: 32/64 (same names the article CSS uses) */
+.editor-content { --content-padding-y: 12px; --content-padding-x: 12px; }
+@media (min-width: 768px) { .editor-content { --content-padding-y: 32px; --content-padding-x: 48px; } }
+@media (min-width: 1024px) { .editor-content { --content-padding-x: 64px; } }
+.editor-top { padding: var(--content-padding-y) var(--content-padding-x); border-radius: 6px 6px 0 0; }
+.editor-body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: var(--content-padding-y) var(--content-padding-x);
+  border-radius: 0 0 6px 6px;
+}
 
 /* inputs without borders (.crayons-textfield--ghost) */
 .editor-ghost {
@@ -3794,3 +3802,77 @@ div.highlight .highlight {
 .editor-btn-primary { background: rgb(64, 78, 211); color: #fff; font-weight: 500; }       /* .c-btn--primary */
 .editor-btn-primary:hover:enabled { background: rgb(51, 62, 169); }
 .editor-error { margin: 0; color: rgb(220, 38, 38); font-size: 14px; }
+
+/* ===== Editor toolbar (11b) — dev.to's .crayons-article-form__toolbar + Forem's MarkdownToolbar ===== */
+.editor-toolbar-wrap {
+  position: sticky;                            /* stays on top while the card scrolls */
+  top: 0;
+  flex-shrink: 0;
+  margin: calc(var(--content-padding-y) * -1) calc(var(--content-padding-x) * -1) 24px;
+  padding: 8px var(--content-padding-x);
+  background: #f9f9f9;                         /* --base-0 */
+}
+@media (min-width: 768px) { .editor-toolbar-wrap > :first-child { margin-left: -8px; } }
+.editor-toolbar { display: flex; overflow-x: auto; }
+@media (min-width: 480px) { .editor-toolbar { position: relative; overflow-x: visible; } }
+.toolbar-btn {                                 /* .c-btn.c-btn--icon-alone.mr-1 */
+  position: relative;
+  display: inline-block;
+  margin-right: 4px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(75, 73, 67);                      /* --btn-color: grey-800 */
+  line-height: 0;
+  cursor: pointer;
+}
+.toolbar-btn svg { fill: currentColor; }
+.toolbar-btn:hover { z-index: 1; background: rgba(64, 78, 211, 0.1); color: rgb(51, 62, 169); }
+.toolbar-more { margin-left: auto; margin-right: 0; }        /* .ml-auto */
+
+/* tooltip: .crayons-tooltip__content (it wraps, like on dev.to: "Add reaction" is 2 lines there too) */
+.toolbar-tip {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 500;
+  width: auto;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(55, 53, 47, 0.9);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+  transition-delay: 250ms;
+}
+@media (min-width: 768px) and (max-width: 1024px) { .toolbar-tip { padding: 4px 8px; font-size: 12px; } }
+.toolbar-btn:hover .toolbar-tip { opacity: 1; transition-delay: 0s; transform: translate(-50%, 4px); }
+.toolbar-tip-hint { opacity: 0.75; }
+
+/* "More options" menu: .crayons-dropdown.grid.grid-rows-N.grid-flow-col.p-2.min-w-unset.right-0.top-100 */
+.toolbar-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 400;
+  display: grid;
+  grid-auto-flow: column;
+  margin-top: 4px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  color: rgb(55, 53, 47);
+  box-shadow: rgba(0, 0, 0, 0.04) 0 0 0 1px, rgba(0, 0, 0, 0.03) 0 3px 6px, rgba(0, 0, 0, 0.04) 0 9px 24px;
+}
+@media (min-width: 640px) { .toolbar-menu { width: max-content; max-width: 360px; } }
+
+/* Preview tab: the card holds dev.to's article markup (.crayons-article etc. are styled above) */
+.editor-preview .crayons-article { margin-bottom: 0; }
+.editor-preview .article-title { margin-bottom: 8px; }      /* .mb-2 */
+.editor-preview .article-tags { color: rgb(113, 113, 113); } /* .color-base-60 */

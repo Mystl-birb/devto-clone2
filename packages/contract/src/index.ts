@@ -109,6 +109,15 @@ export const contract = c.router(
           403: z.object({ message: z.string() }), // banned
         },
       },
+            preview: {
+        method: 'POST',
+        path: '/posts/preview',
+        body: z.object({ bodyMarkdown: z.string().max(100_000) }),
+        responses: {
+          200: z.object({ bodyHtml: z.string() }),
+          401: z.object({ message: z.string() }),
+        },
+      },
   },
     auth: {
       me: {

@@ -3,8 +3,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { browserApi } from '../../lib/browserApi';
+import { MarkdownToolbar } from './MarkdownToolbar';
+import { FORMATTERS, applyFormat } from './formatters';
 
 type Field = 'title' | 'tags' | 'body';
 
@@ -32,18 +34,49 @@ export function Editor() {
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState<Field | null>(null); // which help box to show
   const [helpTop, setHelpTop] = useState(0); // the help box lines up with that field
+  const [mode, setMode] = useState<'edit' | 'preview'>('edit'); // the Edit / Preview tabs
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   // after React updates the text, but before the browser paints: resize
-  useLayoutEffect(() => autoGrow(titleRef.current), [title]);
-  useLayoutEffect(() => autoGrow(bodyRef.current), [body]);
+  // (mode too: coming back from Preview creates new, un-sized textareas)
+  useLayoutEffect(() => autoGrow(titleRef.current), [title, mode]);
+  useLayoutEffect(() => autoGrow(bodyRef.current), [body, mode]);
 
   function showHelp(field: Field) {
     return (e: React.FocusEvent<HTMLElement>) => {
       setFocused(field);
       setHelpTop(e.currentTarget.getBoundingClientRect().top);
     };
+  }
+
+  // Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+Shift+K, Ctrl+U, Ctrl+Shift+X (Cmd on Mac) in the body
+  function onBodyKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const formatter = FORMATTERS.find(
+      (f) => f.shortcut && f.shortcut.key === e.key.toLowerCase() && !!f.shortcut.shift === e.shiftKey,
+    );
+    if (!formatter) return;
+    e.preventDefault(); // stop the browser's own Ctrl+B / Ctrl+K
+    applyFormat(e.currentTarget, formatter);
+  }
+
+  // Preview = the API renders the body exactly like Publish will. Only asked while the Preview tab is open;
+  // the same body text always gives the same HTML, so a cached answer never goes stale.
+  const preview = useQuery({
+    queryKey: ['preview', body],
+    queryFn: async () => {
+      const res = await browserApi.posts.preview({ body: { bodyMarkdown: body } });
+      if (res.status !== 200) throw new Error('Could not load the preview');
+      return res.body.bodyHtml;
+    },
+    enabled: mode === 'preview',
+    staleTime: Infinity,
+  });
+
+  function switchTo(next: 'edit' | 'preview') {
+    setMode(next);
+    setFocused(null); // no help box until you click into a field again
   }
 
   const publish = useMutation({
@@ -71,11 +104,24 @@ export function Editor() {
         <nav className="editor-tabs" aria-label="View post modes">
           <ul>
             <li>
-              <button type="button" className="editor-tab editor-tab-current" aria-current="page">Edit</button>
+              <button
+                type="button"
+                className={`editor-tab${mode === 'edit' ? ' editor-tab-current' : ''}`}
+                aria-current={mode === 'edit' ? 'page' : undefined}
+                onClick={() => switchTo('edit')}
+              >
+                Edit
+              </button>
             </li>
             <li>
-              {/* works in 11b */}
-              <button type="button" className="editor-tab">Preview</button>
+              <button
+                type="button"
+                className={`editor-tab${mode === 'preview' ? ' editor-tab-current' : ''}`}
+                aria-current={mode === 'preview' ? 'page' : undefined}
+                onClick={() => switchTo('preview')}
+              >
+                Preview
+              </button>
             </li>
           </ul>
         </nav>
@@ -88,44 +134,74 @@ export function Editor() {
         </div>
       </header>
 
-      <div className="editor-content">
-        <div className="editor-top">
-          <div className="editor-title-wrap">
-            <textarea
-              ref={titleRef}
-              className="editor-ghost editor-title"
-              rows={1}
-              maxLength={128}
-              autoFocus
-              aria-label="Post Title"
-              placeholder="New post title here..."
-              value={title}
-              onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))} // a title is one line
-              onFocus={showHelp('title')}
+      {mode === 'preview' ? (
+        // dev.to's preview: the same article markup as the post page, inside the editor's card
+        <div className="editor-content editor-preview">
+          <article className="crayons-article">
+            <header className="crayons-article__header">
+              <div className="crayons-article__header__meta">
+                <h1 className="article-title">{title}</h1>
+                <div className="article-tags">
+                  {parseTags(tags).map((tag) => (
+                    <span key={tag} className="crayons-tag">
+                      <span className="crayons-tag__prefix">#</span>
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </header>
+            <div className="crayons-article__main">
+              {preview.isError && <p className="editor-error">{preview.error.message}</p>}
+              {/* the API cleaned this HTML (cleanHtml), like the post page */}
+              <div className="crayons-article__body text-styles" dangerouslySetInnerHTML={{ __html: preview.data ?? '' }} />
+            </div>
+          </article>
+        </div>
+      ) : (
+        <div className="editor-content">
+          <div className="editor-top">
+            <div className="editor-title-wrap">
+              <textarea
+                ref={titleRef}
+                className="editor-ghost editor-title"
+                rows={1}
+                maxLength={128}
+                autoFocus
+                aria-label="Post Title"
+                placeholder="New post title here..."
+                value={title}
+                onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))} // a title is one line
+                onFocus={showHelp('title')}
+              />
+            </div>
+            <input
+              className="editor-tags"
+              aria-label="Add up to 4 tags"
+              placeholder="Add up to 4 tags..."
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              onFocus={showHelp('tags')}
             />
           </div>
-          <input
-            className="editor-tags"
-            aria-label="Add up to 4 tags"
-            placeholder="Add up to 4 tags..."
-            value={tags}
-            onChange={(e) => setTags(e.target.value)}
-            onFocus={showHelp('tags')}
-          />
-        </div>
 
-        <div className="editor-body">
-          <textarea
-            ref={bodyRef}
-            className="editor-ghost editor-body-field"
-            aria-label="Post Content"
-            placeholder="Write your post content here..."
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            onFocus={showHelp('body')}
-          />
+          <div className="editor-body">
+            <div className="editor-toolbar-wrap">
+              <MarkdownToolbar textareaRef={bodyRef} />
+            </div>
+            <textarea
+              ref={bodyRef}
+              className="editor-ghost editor-body-field"
+              aria-label="Post Content"
+              placeholder="Write your post content here..."
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              onKeyDown={onBodyKeyDown}
+              onFocus={showHelp('body')}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <aside className="editor-aside">
         {focused && (

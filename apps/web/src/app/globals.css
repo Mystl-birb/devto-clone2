@@ -408,6 +408,83 @@ body:has(.registration-section) {
 }
 .sidebar-link-icon img { display: block; width: 24px; height: 24px; }
 .left-nav { margin: 16px 0; }            /* dev.to: nav.mb-4.mt-4 */
+.sidebar-link,
+.social-link,
+.sidebar-footer a { cursor: pointer; }   /* placeholder links have no href but still look clickable, like dev.to */
+
+/* "Other" section: dev.to nav.mb-4 + h2.crayons-subtitle-3.py-2.pl-3 */
+.left-nav-other { margin: 0 0 16px; }
+.left-nav-heading {
+  margin: 0;
+  padding: 8px 0 8px 12px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  color: rgb(36, 36, 36);
+  text-wrap: pretty;
+}
+
+/* social icons: dev.to div.mb-4 > a.c-link--icon-alone (40x40, 8px padding) */
+.left-social { margin: 0 0 16px; }
+.social-link {
+  display: inline-block;
+  padding: 8px;
+  border-radius: 6px;
+  color: rgb(90, 88, 82);
+  vertical-align: top;
+}
+.social-link:hover {                      /* measured on hover */
+  background: rgba(64, 78, 211, 0.1);
+  color: rgb(51, 62, 169);
+}
+/* one-color icon painted with the link's text color (so it turns blue on hover, like dev.to):
+   the SVG file is used as a stencil (mask) over a block filled with currentColor */
+.social-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.social-icon-x { --icon: url(/icons/social-x.svg); }
+.social-icon-facebook { --icon: url(/icons/social-facebook.svg); }
+.social-icon-github { --icon: url(/icons/social-github.svg); }
+.social-icon-instagram { --icon: url(/icons/social-instagram.svg); }
+.social-icon-twitch { --icon: url(/icons/social-twitch.svg); }
+.social-icon-mastodon { --icon: url(/icons/social-mastodon.svg); }
+.social-icon-bluesky { --icon: url(/icons/social-bluesky.svg); }
+
+/* Popular Tags: dev.to nav.mb-6 > h3.crayons-subtitle-3.p-2 + .overflow-y-auto (style="max-height: 42vh") */
+.left-tags { margin: 0 0 24px; }
+.left-tags-title {
+  margin: 0;
+  padding: 8px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  color: rgb(36, 36, 36);
+  text-wrap: pretty;
+}
+.left-tags-list { max-height: 42vh; overflow-y: auto; }   /* 42% of the window height: taller screen = more tags */
+
+/* footer: dev.to footer.mt-6.fs-s.sidebar-footer */
+.sidebar-footer {
+  margin-top: 24px;
+  font-size: 14px;
+  line-height: 21px;
+  color: rgb(155, 153, 146);
+}
+.sidebar-footer p { margin: 0; }
+.sidebar-footer p + p { margin-top: 16px; }      /* .mt-4 */
+.sidebar-footer a {                               /* .c-link--branded */
+  display: inline-block;
+  border-radius: 6px;
+  color: rgb(64, 78, 211);
+  text-decoration: none;
+}
+.sidebar-footer a:hover { color: rgb(51, 62, 169); }
+.sidebar-footer-brand { font-weight: 500; }      /* .fw-medium */
 
 /* ----- welcome card (logged out only), pulled from dev.to ----- */
 .welcome-card {                           /* dev.to .crayons-card--secondary .p-4 */

@@ -1,10 +1,17 @@
 dev.to clone project thats supposed to be finished within 1 week.
+
 Checkmark:
+
 +read post : done
+
 +like, comment post: done
+
 +login/logout: finished create account, logout, saving login for last steps
+
 +scrape live data from real web: finished foundation, updating it everyday
+
 +backend search feature
+
 +admin manage account 
 
 

@@ -4,9 +4,15 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PostSource } from '@devto/contract';
 import { browserApi } from '../../lib/browserApi';
 import { MarkdownToolbar } from './MarkdownToolbar';
 import { FORMATTERS, applyFormat } from './formatters';
+import { useMediaQuery } from './useMediaQuery';
+
+// dev.to's footer icons (Forem: robot.svg, cog.svg)
+const ROBOT_ICON = 'M12 2a2 2 0 100 4 2 2 0 000-4zm-1 3.5h2v3.5h-2V5.5zM6 9h12a3 3 0 013 3v6a3 3 0 01-3 3H6a3 3 0 01-3-3v-6a3 3 0 013-3zm0 2a1 1 0 00-1 1v6a1 1 0 001 1h12a1 1 0 001-1v-6a1 1 0 00-1-1H6zm2.5 2.25a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5zm7 0a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5z';
+const COG_ICON = 'M12 1l9.5 5.5v11L12 23l-9.5-5.5v-11L12 1zm0 2.311L4.5 7.653v8.694l7.5 4.342 7.5-4.342V7.653L12 3.311zM12 16a4 4 0 110-8 4 4 0 010 8zm0-2a2 2 0 100-4 2 2 0 000 4z';
 
 type Field = 'title' | 'tags' | 'body';
 
@@ -26,15 +32,17 @@ function autoGrow(el: HTMLTextAreaElement | null) {
   el.style.height = `${el.scrollHeight}px`;
 }
 
-export function Editor() {
+// initial = the post being edited (from /username/slug/edit). Missing = a brand-new post (/new).
+export function Editor({ initial }: { initial?: PostSource }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState('');
-  const [tags, setTags] = useState('');
-  const [body, setBody] = useState('');
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [tags, setTags] = useState(initial?.tags.join(', ') ?? '');
+  const [body, setBody] = useState(initial?.bodyMarkdown ?? '');
   const [focused, setFocused] = useState<Field | null>(null); // which help box to show
   const [helpTop, setHelpTop] = useState(0); // the help box lines up with that field
   const [mode, setMode] = useState<'edit' | 'preview'>('edit'); // the Edit / Preview tabs
+    const mobile = useMediaQuery('(max-width: 767px)'); // dev.to shows fewer cover buttons on phones
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
@@ -79,12 +87,21 @@ export function Editor() {
     setFocused(null); // no help box until you click into a field again
   }
 
-  const publish = useMutation({
-    mutationFn: async () => {
-      const res = await browserApi.posts.create({ body: { title, bodyMarkdown: body, tags: parseTags(tags) } });
-      if (res.status === 201) return res.body;
-      if (res.status === 401 || res.status === 403) throw new Error(res.body.message);
-      throw new Error('Could not publish: the title must be 1–128 characters.');
+  // One mutation for both buttons: save.mutate(true) = Publish, save.mutate(false) = Save Draft.
+  // A new post is created (POST); an existing one is updated (PUT).
+  const save = useMutation({
+    mutationFn: async (published: boolean) => {
+      const input = { title, bodyMarkdown: body, tags: parseTags(tags), published };
+      if (initial) {
+        const res = await browserApi.posts.update({ params: { id: initial.id }, body: input });
+        if (res.status === 200) return res.body;
+        if (res.status === 401 || res.status === 403 || res.status === 404) throw new Error(res.body.message);
+      } else {
+        const res = await browserApi.posts.create({ body: input });
+        if (res.status === 201) return res.body;
+        if (res.status === 401 || res.status === 403) throw new Error(res.body.message);
+      }
+      throw new Error('Could not save: the title must be 1–128 characters.'); // 400: the API rejected the input
     },
     onSuccess: ({ username, slug }) => {
       queryClient.invalidateQueries({ queryKey: ['posts'] }); // the cached feed is now out of date
@@ -160,7 +177,21 @@ export function Editor() {
         </div>
       ) : (
         <div className="editor-content">
-          <div className="editor-top">
+            <div className="editor-top">
+            {/* look like dev.to's, but do nothing (I'm not cloning cover images / AI) */}
+            <div className="editor-cover">
+              <div className="editor-cover-buttons">
+                {mobile ? (
+                  <button type="button" className="editor-cover-btn">Add Cover Image</button>
+                ) : (
+                  <>
+                    <button type="button" className="editor-cover-btn">Upload Cover Image</button>
+                    <button type="button" className="editor-cover-btn">🍌 Generate Image</button>
+                  </>
+                )}
+                <button type="button" className="editor-cover-btn">Cover Video Link</button>
+              </div>
+            </div>
             <div className="editor-title-wrap">
               <textarea
                 ref={titleRef}
@@ -215,12 +246,37 @@ export function Editor() {
         <button
           type="button"
           className="editor-btn editor-btn-primary"
-          disabled={publish.isPending}
-          onClick={() => publish.mutate()}
+          disabled={save.isPending}
+          onClick={() => save.mutate(true)}
         >
-          Publish
+          {/* dev.to: an already-published post says "Save changes" */}
+          {initial?.published ? 'Save changes' : 'Publish'}
         </button>
-        {publish.isError && <p className="editor-error">{publish.error.message}</p>}
+        {/* dev.to shows Save Draft only while the post isn't published */}
+        {!initial?.published && (
+          <button
+            type="button"
+            className="editor-btn editor-btn-secondary"
+            disabled={save.isPending}
+            onClick={() => save.mutate(false)}
+          >
+            Save <span className="editor-btn-draft-word">Draft</span>
+          </button>
+        )}
+        {/* placeholders: dev.to's AI Disclosure and Advanced Options buttons, no function */}
+        <button type="button" className="editor-btn editor-btn-ghost" title="AI Disclosure options" aria-label="AI Disclosure options">
+          <svg className="editor-btn-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <path fillRule="evenodd" clipRule="evenodd" d={ROBOT_ICON} />
+          </svg>
+          <span className="editor-btn-label">AI Disclosure</span>
+        </button>
+        <button type="button" className="editor-btn editor-btn-ghost" title="Advanced Post options" aria-label="Advanced Post options">
+          <svg className="editor-btn-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={COG_ICON} />
+          </svg>
+          <span className="editor-btn-label">Advanced Options</span>
+        </button>
+        {save.isError && <p className="editor-error">{save.error.message}</p>}
       </footer>
     </div>
   );

@@ -3876,3 +3876,97 @@ div.highlight .highlight {
 .editor-preview .crayons-article { margin-bottom: 0; }
 .editor-preview .article-title { margin-bottom: 8px; }      /* .mb-2 */
 .editor-preview .article-tags { color: rgb(113, 113, 113); } /* .color-base-60 */
+
+/* ===== Editor placeholder buttons (look only, no function yet) ===== */
+/* cover row: .crayons-article-form__cover */
+.editor-cover { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 16px; }
+@media (min-width: 640px) { .editor-cover { flex-direction: row; align-items: center; margin-bottom: 20px; } }
+.editor-cover-buttons { display: flex; align-items: center; }
+@media (max-width: 640px) { .editor-cover-buttons { width: 100%; } }
+.editor-cover-btn {                            /* .crayons-btn.crayons-btn--outlined.mr-2.whitespace-nowrap */
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-right: 8px;
+  padding: 7px 15px;
+  border: 1px solid #d6d6d7;                   /* --base-20 */
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  color: #3d3d3d;                              /* --base-80 */
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.editor-cover-btn:hover {
+  z-index: 1;
+  border-color: #a3a3a3;                       /* --base-40 */
+  background: rgba(0, 0, 0, 0.035);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  color: #090909;                              /* --base-100 */
+}
+@media (max-width: 640px) { .editor-cover-btn { width: 100%; font-size: 14px; } }
+@media (max-width: 480px) { .editor-cover-btn { font-size: 12px; } }
+
+/* footer: AI Disclosure / Advanced Options = .c-btn with an icon (.c-btn--icon-left) */
+.editor-btn-ghost { background: transparent; color: rgb(75, 73, 67); }
+.editor-btn-ghost:hover { background: rgba(64, 78, 211, 0.1); color: rgb(51, 62, 169); }
+.editor-btn-icon { margin: 0 8px 0 -4px; vertical-align: bottom; fill: currentColor; }   /* .c-btn__icon */
+.editor-btn-label { display: none; margin-left: 4px; }                                  /* .hidden.xl:inline-block.ml-1 */
+@media (min-width: 1280px) { .editor-btn-label { display: inline-block; } }
+
+/* ===== 11c: drafts & editing ===== */
+/* Save Draft: .c-btn.c-btn--secondary — "Draft" only from 640px (Forem: hidden s:inline) */
+.editor-btn-secondary { background: rgba(64, 78, 211, 0.1); color: rgb(64, 78, 211); }
+.editor-btn-secondary:hover:enabled { background: rgb(64, 78, 211); color: #fff; }
+.editor-btn-draft-word { display: none; }
+@media (min-width: 640px) { .editor-btn-draft-word { display: inline; } }
+
+/* post page, drafts only: .crayons-notice.crayons-notice--danger.mb-4 */
+.article-unpublished {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: max(0px, min(8px, calc((100vw - 4px - 100%) * 9999))) / 8px;
+  background: rgba(220, 38, 38, 0.1);           /* --accent-danger-a10 */
+  color: rgb(55, 53, 47);
+}
+.article-unpublished a { display: inline-block; font-weight: 700; color: rgb(64, 78, 211); text-decoration: none; }
+
+/* post page, author only: .crayons-article__actions with Edit / Manage / Stats */
+.article-author-actions {
+  order: 2;
+  align-self: flex-start;
+  flex-shrink: 0;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 174px;                             /* dev.to: 10.875rem (Edit + Manage + Stats) */
+  min-height: 42px;
+  margin-left: auto;
+  padding: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.1);    /* --accent-warning-a10 */
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.1);
+}
+.article-author-actions-draft { min-width: 106px; }  /* dev.to: 6.625rem for drafts (no Manage) */
+.article-author-action {                        /* .crayons-btn.crayons-btn--s.crayons-btn--ghost.px-2 */
+  position: relative;
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #3d3d3d;
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 400;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.article-author-action:hover { z-index: 1; background: rgba(0, 0, 0, 0.035); color: #090909; }

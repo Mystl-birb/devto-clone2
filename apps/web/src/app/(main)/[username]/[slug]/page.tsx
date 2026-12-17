@@ -2,7 +2,7 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { serverApi } from '../../../../lib/api';
+import { getMe, serverApi } from '../../../../lib/api';
 
 export const dynamic = 'force-dynamic'; // render on every request
 
@@ -32,10 +32,13 @@ function postedDate(iso: string) {
 
 export default async function PostPage({ params }: Props) {
   const { username, slug } = await params;
-  const post = await getPost(username, slug);
+    // both at once: the post, and who is looking at it
+  const [post, me] = await Promise.all([getPost(username, slug), getMe()]);
   if (!post) notFound(); // shows the 404 page and stops here
 
   const authorUrl = `/${post.author.username}`;
+  const postUrl = `${authorUrl}/${post.slug}`;
+  const isAuthor = me?.username === post.author.username; // ?. = "if me is null, the answer is undefined"
 
   return (
     <div className="article-layout">
@@ -43,6 +46,14 @@ export default async function PostPage({ params }: Props) {
       <aside className="article-actions" aria-label="Article actions" />
 
       <div>
+         {/* drafts: dev.to's notice, word for word. "Click to edit" only for the author */}
+        {!post.published && (
+          <div className="article-unpublished" aria-live="polite">
+            <strong>Unpublished Post.</strong> This URL is public but secret, so share at your own discretion.{' '}
+            {isAuthor && <Link href={`${postUrl}/edit`}>Click to edit</Link>}
+          </div>
+        )}
+
         <article className="crayons-card crayons-article">
           <header className="crayons-article__header">
             {post.coverImageUrl && (
@@ -58,7 +69,17 @@ export default async function PostPage({ params }: Props) {
             )}
 
             <div className="crayons-article__header__meta">
-              <div className="crayons-article__header__top">
+                <div className="crayons-article__header__top">
+                {/* only the author sees this box. Manage (published posts only) and Stats are placeholders */}
+                {isAuthor && (
+                  <div className={`article-author-actions${post.published ? '' : ' article-author-actions-draft'}`}>
+                    <Link href={`${postUrl}/edit`} className="article-author-action" rel="nofollow">
+                      Edit
+                    </Link>
+                    {post.published && <a className="article-author-action">Manage</a>}
+                    <a className="article-author-action">Stats</a>
+                  </div>
+                )}
                 <div className="article-author">
                   {post.author.avatarUrl && (
                     <Link href={authorUrl}>

@@ -89,6 +89,7 @@ export class PostsController {
           tags: [...new Set(body.tags)], // Set drops repeats, like list(dict.fromkeys(tags))
           readingTime: readingTime(body.bodyMarkdown),
           authorId: user.id,
+          published: body.published, // Save Draft sends false
         },
       });
       return { status: 201, body: { username: user.username, slug: post.slug } };
@@ -104,6 +105,62 @@ export class PostsController {
       return { status: 200, body: { bodyHtml: renderMarkdown(body.bodyMarkdown) } };
     });
   }
+
+  // GET /api/posts/:username/:slug/source: the editor opens your own post (its Markdown, not the HTML)
+  @TsRestHandler(contract.posts.source)
+  source(@Req() req: Request) {
+    return tsRestHandler(contract.posts.source, async ({ params }) => {
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      if (!user) return { status: 401, body: { message: 'Log in to edit' } };
+
+      const post = await this.prisma.post.findFirst({
+        where: { slug: params.slug, author: { username: params.username } },
+      });
+      if (!post) return { status: 404, body: { message: 'Post not found' } };
+      if (post.authorId !== user.id) return { status: 403, body: { message: 'You can only edit your own posts' } };
+
+      return {
+        status: 200,
+        body: {
+          id: post.id,
+          title: post.title,
+          bodyMarkdown: post.bodyMarkdown ?? '', // ?? = "if null, use this" (imported posts have no Markdown)
+          tags: post.tags,
+          published: post.published,
+        },
+      };
+    });
+  }
+
+  // PUT /api/posts/:id: Publish / Save Draft / Save changes on a post that already exists
+  @TsRestHandler(contract.posts.update)
+  update(@Req() req: Request) {
+    return tsRestHandler(contract.posts.update, async ({ params, body }) => {
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      if (!user) return { status: 401, body: { message: 'Log in to edit' } };
+      if (user.banned) return { status: 403, body: { message: 'Your account is banned' } };
+
+      const post = await this.prisma.post.findUnique({ where: { id: params.id } });
+      if (!post) return { status: 404, body: { message: 'Post not found' } };
+      if (post.authorId !== user.id) return { status: 403, body: { message: 'You can only edit your own posts' } };
+
+      await this.prisma.post.update({
+        where: { id: post.id },
+        data: {
+          title: body.title,
+          bodyMarkdown: body.bodyMarkdown,
+          bodyHtml: renderMarkdown(body.bodyMarkdown),
+          tags: [...new Set(body.tags)],
+          readingTime: readingTime(body.bodyMarkdown),
+          published: body.published,
+          // a draft going live counts as posted *now* (dev.to sets its published date at that moment)
+          ...(body.published && !post.published ? { createdAt: new Date() } : {}),
+        },
+      });
+      return { status: 200, body: { username: user.username, slug: post.slug } }; // the URL never changes
+    });
+  }
+
   // dev.to style: "my-first-post-3k9a". Slugs are unique, so retry on the (rare) collision.
   private async uniqueSlug(title: string) {
     for (;;) {
@@ -144,7 +201,7 @@ export class PostsController {
 
       return {
         status: 200,
-        body: { ...toCard(post), bodyHtml: cleanHtml(post.bodyHtml) },
+        body: { ...toCard(post), published: post.published, bodyHtml: cleanHtml(post.bodyHtml) },
       };
     });
   }
@@ -154,7 +211,7 @@ export class PostsController {
   trending() {
     return tsRestHandler(contract.posts.trending, async () => {
       const posts = await this.prisma.post.findMany({
-        where: { createdAt: { gte: daysAgo(TOP_DAYS) } },
+        where: { published: true, createdAt: { gte: daysAgo(TOP_DAYS) } },
         orderBy: [{ reactionsCount: 'desc' }, { createdAt: 'desc' }],
         take: TRENDING_COUNT,
         // select = load ONLY these columns (not the big bodyHtml)
@@ -174,7 +231,8 @@ export class PostsController {
   private simplePage(sort: Exclude<FeedSort, 'relevant'>, skip: number, take: number) {
     const weekAgo = daysAgo(TOP_DAYS);
     return this.prisma.post.findMany({
-      where: sort === 'top' ? { createdAt: { gte: weekAgo } } : {}, // gte = "greater than or equal" (>=)
+      // drafts never appear in feeds; gte = "greater than or equal" (>=)
+      where: sort === 'top' ? { published: true, createdAt: { gte: weekAgo } } : { published: true },
       orderBy:
         sort === 'top'
           ? [{ reactionsCount: 'desc' }, { createdAt: 'desc' }] // most reactions; ties -> newer first
@@ -192,6 +250,7 @@ export class PostsController {
     // Step 1: let Postgres compute the score and give us just the ids, in order
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT "id" FROM "Post"
+      WHERE "published" = true
       ORDER BY
         ("reactionsCount" + 2 * "commentsCount")
           / POWER(EXTRACT(EPOCH FROM (NOW() - "createdAt")) / 3600 + 2, 1.8) DESC,

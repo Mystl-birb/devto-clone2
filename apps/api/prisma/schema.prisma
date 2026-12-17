@@ -41,6 +41,7 @@ model Post {
   readingTime   Int      @default(1)          // minutes
   reactionsCount Int     @default(0)          // likes, unicorns, ... (for now: copied from dev.to)
   commentsCount  Int     @default(0)
+  published     Boolean  @default(true)       // false = draft: not in feeds, but its URL still works (dev.to: "public but secret")
   createdAt     DateTime @default(now())
   author        User     @relation(fields: [authorId], references: [id])
   authorId      String                        // the foreign key: which user wrote it

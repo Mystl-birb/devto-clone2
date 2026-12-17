@@ -35,6 +35,7 @@ model Post {
   slug          String   @unique              // used in URLs: /quocdung/my-first-post
   title         String
   bodyHtml      String                        // the article content as HTML
+  bodyMarkdown  String?                       // what the author typed (null for imported posts: we only have their HTML)
   coverImageUrl String?
   tags          String[]                      // Postgres can store a list of text
   readingTime   Int      @default(1)          // minutes

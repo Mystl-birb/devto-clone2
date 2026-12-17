@@ -27,6 +27,7 @@
     "@ts-rest/core": "3.52.1",
     "@ts-rest/nest": "3.52.1",
     "cookie-parser": "^1.4.7",
+    "markdown-it": "^15.1.0",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "reflect-metadata": "^0.2.2",

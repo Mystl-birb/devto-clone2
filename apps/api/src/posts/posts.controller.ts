@@ -1,9 +1,12 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Req } from '@nestjs/common';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
+import type { Request } from 'express';
 import { contract, type FeedSort } from '@devto/contract';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AUTH_COOKIE, AuthService } from '../auth/auth.service';
 import { cleanHtml } from './clean-html';
+import { readingTime, renderMarkdown } from './markdown';
 
 const PAGE_SIZE = 20;
 const TOP_DAYS = 7; // "Top" = most reactions in the last 7 days (dev.to's /top/week)
@@ -12,6 +15,17 @@ const TRENDING_COUNT = 20; // dev.to's sidebar shows 20 links
 // The date `days` days ago, e.g. daysAgo(7) = one week ago
 function daysAgo(days: number) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+}
+// "My First Post!" -> "my-first-post"
+function slugify(title: string) {
+  const slug = title
+    .toLowerCase()
+    .normalize('NFKD') // "é" -> "e" + an accent mark...
+    .replace(/[\u0300-\u036f]/g, '') // ...and then drop the accent mark
+    .replace(/[^a-z0-9]+/g, '-') // anything else becomes "-"
+    .replace(/^-+|-+$/g, '') // no "-" at the start or end
+    .slice(0, 80);
+  return slug || 'post';
 }
 
 // The columns a card needs. NOT bodyHtml (~26 KB each) and never the author's email.
@@ -53,7 +67,41 @@ function toCard(p: CardRow) {
 
 @Controller()
 export class PostsController {
-  constructor(private prisma: PrismaService) {}
+    constructor(
+    private prisma: PrismaService,
+    private auth: AuthService,
+  ) {}
+
+  // POST /api/posts: the editor's Publish button
+  @TsRestHandler(contract.posts.create)
+  create(@Req() req: Request) {
+    return tsRestHandler(contract.posts.create, async ({ body }) => {
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      if (!user) return { status: 401, body: { message: 'Log in to write a post' } };
+      if (user.banned) return { status: 403, body: { message: 'Your account is banned' } };
+
+      const post = await this.prisma.post.create({
+        data: {
+          slug: await this.uniqueSlug(body.title),
+          title: body.title,
+          bodyMarkdown: body.bodyMarkdown,
+          bodyHtml: renderMarkdown(body.bodyMarkdown),
+          tags: [...new Set(body.tags)], // Set drops repeats, like list(dict.fromkeys(tags))
+          readingTime: readingTime(body.bodyMarkdown),
+          authorId: user.id,
+        },
+      });
+      return { status: 201, body: { username: user.username, slug: post.slug } };
+    });
+  }
+
+  // dev.to style: "my-first-post-3k9a". Slugs are unique, so retry on the (rare) collision.
+  private async uniqueSlug(title: string) {
+    for (;;) {
+      const slug = `${slugify(title)}-${Math.random().toString(36).slice(2, 6)}`;
+      if (!(await this.prisma.post.findUnique({ where: { slug } }))) return slug;
+    }
+  }
 
   @TsRestHandler(contract.posts.list)
   list() {

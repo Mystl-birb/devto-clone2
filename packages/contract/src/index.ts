@@ -42,6 +42,13 @@ export const PostLinkSchema = z.object({
   username: z.string(),
 });
 export type PostLink = z.infer<typeof PostLinkSchema>;
+// What the editor sends when you press Publish
+export const PostInputSchema = z.object({
+  title: z.string().trim().min(1).max(128), // trim first, so "   " counts as empty
+  bodyMarkdown: z.string().max(100_000),
+  tags: z.array(z.string().regex(/^[a-z0-9]+$/)).max(4), // dev.to: max 4, lowercase letters/digits only
+});
+export type PostInput = z.infer<typeof PostInputSchema>;
 export const FeedSortSchema = z.enum(['relevant', 'latest', 'top']);
 export type FeedSort = z.infer<typeof FeedSortSchema>; // = 'relevant' | 'latest' | 'top'
 
@@ -90,6 +97,16 @@ export const contract = c.router(
         path: '/posts/trending',
         responses: {
           200: z.object({ posts: z.array(PostLinkSchema) }),
+        },
+      },
+            create: {
+        method: 'POST',
+        path: '/posts',
+        body: PostInputSchema,
+        responses: {
+          201: z.object({ username: z.string(), slug: z.string() }), // where the new post lives
+          401: z.object({ message: z.string() }), // not logged in
+          403: z.object({ message: z.string() }), // banned
         },
       },
   },

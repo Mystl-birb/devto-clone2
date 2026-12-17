@@ -1,9 +1,12 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Req } from '@nestjs/common';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
+import type { Request } from 'express';
 import { contract, type FeedSort } from '@devto/contract';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AUTH_COOKIE, AuthService } from '../auth/auth.service';
 import { cleanHtml } from './clean-html';
+import { readingTime, renderMarkdown } from './markdown';
 
 const PAGE_SIZE = 20;
 const TOP_DAYS = 7; // "Top" = most reactions in the last 7 days (dev.to's /top/week)
@@ -12,6 +15,17 @@ const TRENDING_COUNT = 20; // dev.to's sidebar shows 20 links
 // The date `days` days ago, e.g. daysAgo(7) = one week ago
 function daysAgo(days: number) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+}
+// "My First Post!" -> "my-first-post"
+function slugify(title: string) {
+  const slug = title
+    .toLowerCase()
+    .normalize('NFKD') // "é" -> "e" + an accent mark...
+    .replace(/[\u0300-\u036f]/g, '') // ...and then drop the accent mark
+    .replace(/[^a-z0-9]+/g, '-') // anything else becomes "-"
+    .replace(/^-+|-+$/g, '') // no "-" at the start or end
+    .slice(0, 80);
+  return slug || 'post';
 }
 
 // The columns a card needs. NOT bodyHtml (~26 KB each) and never the author's email.
@@ -53,7 +67,107 @@ function toCard(p: CardRow) {
 
 @Controller()
 export class PostsController {
-  constructor(private prisma: PrismaService) {}
+    constructor(
+    private prisma: PrismaService,
+    private auth: AuthService,
+  ) {}
+
+  // POST /api/posts: the editor's Publish button
+  @TsRestHandler(contract.posts.create)
+  create(@Req() req: Request) {
+    return tsRestHandler(contract.posts.create, async ({ body }) => {
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      if (!user) return { status: 401, body: { message: 'Log in to write a post' } };
+      if (user.banned) return { status: 403, body: { message: 'Your account is banned' } };
+
+      const post = await this.prisma.post.create({
+        data: {
+          slug: await this.uniqueSlug(body.title),
+          title: body.title,
+          bodyMarkdown: body.bodyMarkdown,
+          bodyHtml: renderMarkdown(body.bodyMarkdown),
+          tags: [...new Set(body.tags)], // Set drops repeats, like list(dict.fromkeys(tags))
+          readingTime: readingTime(body.bodyMarkdown),
+          authorId: user.id,
+          published: body.published, // Save Draft sends false
+        },
+      });
+      return { status: 201, body: { username: user.username, slug: post.slug } };
+    });
+  }
+
+  // POST /api/posts/preview: the editor's Preview tab. Same renderer as Publish, so what you see is what you get.
+  @TsRestHandler(contract.posts.preview)
+  preview(@Req() req: Request) {
+    return tsRestHandler(contract.posts.preview, async ({ body }) => {
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      if (!user) return { status: 401, body: { message: 'Log in to preview' } };
+      return { status: 200, body: { bodyHtml: renderMarkdown(body.bodyMarkdown) } };
+    });
+  }
+
+  // GET /api/posts/:username/:slug/source: the editor opens your own post (its Markdown, not the HTML)
+  @TsRestHandler(contract.posts.source)
+  source(@Req() req: Request) {
+    return tsRestHandler(contract.posts.source, async ({ params }) => {
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      if (!user) return { status: 401, body: { message: 'Log in to edit' } };
+
+      const post = await this.prisma.post.findFirst({
+        where: { slug: params.slug, author: { username: params.username } },
+      });
+      if (!post) return { status: 404, body: { message: 'Post not found' } };
+      if (post.authorId !== user.id) return { status: 403, body: { message: 'You can only edit your own posts' } };
+
+      return {
+        status: 200,
+        body: {
+          id: post.id,
+          title: post.title,
+          bodyMarkdown: post.bodyMarkdown ?? '', // ?? = "if null, use this" (imported posts have no Markdown)
+          tags: post.tags,
+          published: post.published,
+        },
+      };
+    });
+  }
+
+  // PUT /api/posts/:id: Publish / Save Draft / Save changes on a post that already exists
+  @TsRestHandler(contract.posts.update)
+  update(@Req() req: Request) {
+    return tsRestHandler(contract.posts.update, async ({ params, body }) => {
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      if (!user) return { status: 401, body: { message: 'Log in to edit' } };
+      if (user.banned) return { status: 403, body: { message: 'Your account is banned' } };
+
+      const post = await this.prisma.post.findUnique({ where: { id: params.id } });
+      if (!post) return { status: 404, body: { message: 'Post not found' } };
+      if (post.authorId !== user.id) return { status: 403, body: { message: 'You can only edit your own posts' } };
+
+      await this.prisma.post.update({
+        where: { id: post.id },
+        data: {
+          title: body.title,
+          bodyMarkdown: body.bodyMarkdown,
+          bodyHtml: renderMarkdown(body.bodyMarkdown),
+          tags: [...new Set(body.tags)],
+          readingTime: readingTime(body.bodyMarkdown),
+          published: body.published,
+          // a draft going live counts as posted *now* (dev.to sets its published date at that moment)
+          ...(body.published && !post.published ? { createdAt: new Date() } : {}),
+        },
+      });
+      return { status: 200, body: { username: user.username, slug: post.slug } }; // the URL never changes
+    });
+  }
+
+  // dev.to style: "my-first-post-3k9a". Slugs are unique, so retry on the (rare) collision.
+  private async uniqueSlug(title: string) {
+    for (;;) {
+      const slug = `${slugify(title)}-${Math.random().toString(36).slice(2, 6)}`;
+      if (!(await this.prisma.post.findUnique({ where: { slug } }))) return slug;
+    }
+  }
 
   @TsRestHandler(contract.posts.list)
   list() {
@@ -87,7 +201,7 @@ export class PostsController {
 
       return {
         status: 200,
-        body: { ...toCard(post), bodyHtml: cleanHtml(post.bodyHtml) },
+        body: { ...toCard(post), published: post.published, bodyHtml: cleanHtml(post.bodyHtml) },
       };
     });
   }
@@ -97,7 +211,7 @@ export class PostsController {
   trending() {
     return tsRestHandler(contract.posts.trending, async () => {
       const posts = await this.prisma.post.findMany({
-        where: { createdAt: { gte: daysAgo(TOP_DAYS) } },
+        where: { published: true, createdAt: { gte: daysAgo(TOP_DAYS) } },
         orderBy: [{ reactionsCount: 'desc' }, { createdAt: 'desc' }],
         take: TRENDING_COUNT,
         // select = load ONLY these columns (not the big bodyHtml)
@@ -117,7 +231,8 @@ export class PostsController {
   private simplePage(sort: Exclude<FeedSort, 'relevant'>, skip: number, take: number) {
     const weekAgo = daysAgo(TOP_DAYS);
     return this.prisma.post.findMany({
-      where: sort === 'top' ? { createdAt: { gte: weekAgo } } : {}, // gte = "greater than or equal" (>=)
+      // drafts never appear in feeds; gte = "greater than or equal" (>=)
+      where: sort === 'top' ? { published: true, createdAt: { gte: weekAgo } } : { published: true },
       orderBy:
         sort === 'top'
           ? [{ reactionsCount: 'desc' }, { createdAt: 'desc' }] // most reactions; ties -> newer first
@@ -135,6 +250,7 @@ export class PostsController {
     // Step 1: let Postgres compute the score and give us just the ids, in order
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT "id" FROM "Post"
+      WHERE "published" = true
       ORDER BY
         ("reactionsCount" + 2 * "commentsCount")
           / POWER(EXTRACT(EPOCH FROM (NOW() - "createdAt")) / 3600 + 2, 1.8) DESC,

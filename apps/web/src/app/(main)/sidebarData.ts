@@ -10,9 +10,8 @@ export type SidebarLink = {
 
 export const mainLinks: SidebarLink[] = [
   { label: 'Home', href: '/', icon: '/icons/home.svg' },
-  { label: 'Reading List', href: '/readinglist', loggedInOnly: true },
-  { label: 'Tags', href: '/tags', loggedInOnly: true },
   { label: 'DEV Challenges', icon: '/icons/dev-challenges.svg' },
+  { label: 'Reading List', href: '/readinglist', icon: '/icons/reading-list.svg', loggedInOnly: true },
   { label: 'DEV++', icon: '/icons/devplusplus.svg' },
   { label: 'Videos', icon: '/icons/videos.svg' },
   { label: 'DEV Help', icon: '/icons/dev-help.svg' },

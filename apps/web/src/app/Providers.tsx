@@ -11,7 +11,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            // data counts as "fresh" for 60s: no instant re-download of what the server just sent us
+            // data counts as "fresh" for 5m: no instant re-download of what the server just sent us
             staleTime: 5 * 60 * 1000,
           },
         },

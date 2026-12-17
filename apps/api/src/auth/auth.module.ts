@@ -19,5 +19,6 @@ import { AuthController } from './auth.controller';
   ],
   controllers: [GoogleController, AuthController],
   providers: [AuthService, GoogleStrategy],
+  exports: [AuthService], // other modules may now ask Nest for AuthService
 })
 export class AuthModule {}

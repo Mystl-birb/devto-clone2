@@ -31,6 +31,7 @@ export const PostCardSchema = z.object({
 export type PostCard = z.infer<typeof PostCardSchema>; // the TypeScript type, made from the schema
 export const PostSchema = PostCardSchema.extend({
   bodyHtml: z.string(),
+  published: z.boolean(), // false = a draft (the post page shows dev.to's "Unpublished Post" notice)
 });
 export type Post = z.infer<typeof PostSchema>;
 // The 3 feed tabs. One list used by the API (to validate ?sort=) AND the website (to build the tabs)
@@ -42,6 +43,24 @@ export const PostLinkSchema = z.object({
   username: z.string(),
 });
 export type PostLink = z.infer<typeof PostLinkSchema>;
+// What the editor sends when you press Publish
+export const PostInputSchema = z.object({
+  title: z.string().trim().min(1).max(128), // trim first, so "   " counts as empty
+  bodyMarkdown: z.string().max(100_000),
+  tags: z.array(z.string().regex(/^[a-z0-9]+$/)).max(4), // dev.to: max 4, lowercase letters/digits only
+  published: z.boolean(), // Publish = true, Save Draft = false
+});
+
+// What the editor needs to open an existing post (the author's own Markdown, not the HTML)
+export const PostSourceSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  bodyMarkdown: z.string(),
+  tags: z.array(z.string()),
+  published: z.boolean(),
+});
+export type PostSource = z.infer<typeof PostSourceSchema>;
+export type PostInput = z.infer<typeof PostInputSchema>;
 export const FeedSortSchema = z.enum(['relevant', 'latest', 'top']);
 export type FeedSort = z.infer<typeof FeedSortSchema>; // = 'relevant' | 'latest' | 'top'
 
@@ -90,6 +109,49 @@ export const contract = c.router(
         path: '/posts/trending',
         responses: {
           200: z.object({ posts: z.array(PostLinkSchema) }),
+        },
+      },
+            create: {
+        method: 'POST',
+        path: '/posts',
+        body: PostInputSchema,
+        responses: {
+          201: z.object({ username: z.string(), slug: z.string() }), // where the new post lives
+          401: z.object({ message: z.string() }), // not logged in
+          403: z.object({ message: z.string() }), // banned
+        },
+      },
+            // 3 parts after /posts, so it can't be mistaken for get's /posts/:username/:slug
+      source: {
+        method: 'GET',
+        path: '/posts/:username/:slug/source',
+        pathParams: z.object({ username: z.string(), slug: z.string() }),
+        responses: {
+          200: PostSourceSchema,
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+      update: {
+        method: 'PUT',
+        path: '/posts/:id',
+        pathParams: z.object({ id: z.string() }),
+        body: PostInputSchema,
+        responses: {
+          200: z.object({ username: z.string(), slug: z.string() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+            preview: {
+        method: 'POST',
+        path: '/posts/preview',
+        body: z.object({ bodyMarkdown: z.string().max(100_000) }),
+        responses: {
+          200: z.object({ bodyHtml: z.string() }),
+          401: z.object({ message: z.string() }),
         },
       },
   },

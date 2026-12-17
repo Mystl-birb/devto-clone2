@@ -1,19 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ReactionCategory, Reactions } from '@devto/contract';
-import { browserApi } from '../../../../lib/browserApi';
-
-// The 5 reactions in the drawer, in dev.to's order. name = tooltip + aria-label (dev.to's words)
-const DRAWER: { category: ReactionCategory; name: string; icon: string }[] = [
-  { category: 'like', name: 'Like', icon: '/reactions/sparkle-heart.svg' },
-  { category: 'unicorn', name: 'Unicorn', icon: '/reactions/multi-unicorn.svg' },
-  { category: 'exploding_head', name: 'Exploding Head', icon: '/reactions/exploding-head.svg' },
-  { category: 'raised_hands', name: 'Raised Hands', icon: '/reactions/raised-hands.svg' },
-  { category: 'fire', name: 'Fire', icon: '/reactions/fire.svg' },
-];
+import { REACTIONS, cls, useReactions } from './useReactions';
 
 // dev.to's icons (copied from its HTML)
 const HEART_PLUS_ICON = (
@@ -57,15 +45,6 @@ const MORE_ICON = (
 // While the numbers load, dev.to shows a faint grey square where each number goes
 const SKELETON = <span className="reaction-skeleton" />;
 
-// Clicking flips ONE category: add it (+1) if it isn't yours yet, otherwise remove it (-1)
-function flip(data: Reactions, category: ReactionCategory): Reactions {
-  const had = data.mine.includes(category);
-  return {
-    counts: { ...data.counts, [category]: (data.counts[category] ?? 0) + (had ? -1 : 1) },
-    mine: had ? data.mine.filter((c) => c !== category) : [...data.mine, category],
-  };
-}
-
 export function ArticleActions({
   postId,
   commentsCount,
@@ -75,57 +54,8 @@ export function ArticleActions({
   commentsCount: number;
   loggedIn: boolean;
 }) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const queryKey = ['reactions', postId];
-
-  // Like dev.to, the numbers are loaded by the browser after the page shows (GET /api/reactions?postId=...)
-  const { data } = useQuery({
-    queryKey,
-    queryFn: async () => {
-      const res = await browserApi.reactions.get({ query: { postId } });
-      if (res.status !== 200) throw new Error('Could not load reactions');
-      return res.body;
-    },
-  });
-
-  const toggle = useMutation({
-    mutationFn: async (category: ReactionCategory) => {
-      const res = await browserApi.reactions.toggle({ body: { postId, category } });
-      if (res.status !== 200) throw new Error('Could not save your reaction');
-      return res.body;
-    },
-    // "optimistic update": change the screen NOW, before the server answers
-    onMutate: async (category) => {
-      await queryClient.cancelQueries({ queryKey }); // a reload still on its way would overwrite our change
-      const before = queryClient.getQueryData<Reactions>(queryKey);
-      if (before) queryClient.setQueryData<Reactions>(queryKey, flip(before, category));
-      return { before }; // handed to onError as `context`
-    },
-    // the server said no: put the old numbers back (dev.to flips the button back too)
-    onError: (_error, _category, context) => {
-      if (context?.before) queryClient.setQueryData(queryKey, context.before);
-    },
-    // worked or not: reload the real numbers, and the feed's reaction counts
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey });
-      queryClient.invalidateQueries({ queryKey: ['posts'] });
-    },
-  });
-
-  // reactions you just clicked ON get dev.to's "pop" animation (not the ones already there on page load)
-  const [popped, setPopped] = useState<ReactionCategory[]>([]);
-
-  function react(category: ReactionCategory) {
-    // dev.to opens a "Log in to continue" popup here; we don't have that popup, so we go to the login page
-    if (!loggedIn) {
-      router.push('/login');
-      return;
-    }
-    const adding = !data?.mine.includes(category);
-    setPopped((p) => (adding ? [...p, category] : p.filter((c) => c !== category)));
-    toggle.mutate(category);
-  }
+  // numbers + react(): shared with the row under the title (see useReactions.ts)
+  const { counts, mine, react, popped, busy } = useReactions(postId, loggedIn);
 
   // ---- the drawer: hover opens it, leaving closes it 500ms later (time to move the mouse onto it) ----
   const [open, setOpen] = useState(false);
@@ -152,17 +82,11 @@ export function ArticleActions({
 
   useEffect(() => () => clearTimeout(closeTimer.current), []); // leaving the page: cancel a pending close
 
-  // ---- numbers ----
-  const counts = data?.counts;
-  const mine = data?.mine ?? [];
+    // ---- numbers ----
   const show = (n: number | undefined) => (counts ? (n ?? 0) : SKELETON); // skeleton until loaded
-  const total = DRAWER.reduce((sum, r) => sum + (counts?.[r.category] ?? 0), 0); // saves are not reactions
-  const reacted = DRAWER.some((r) => mine.includes(r.category)); // any of the 5 -> the heart turns red
+  const total = REACTIONS.reduce((sum, r) => sum + (counts?.[r.category] ?? 0), 0); // saves are not reactions
+  const reacted = REACTIONS.some((r) => mine.includes(r.category)); // any of the 5 -> the heart turns red
   const saved = mine.includes('readinglist');
-  const busy = (category: ReactionCategory) => toggle.isPending && toggle.variables === category; // dev.to disables it meanwhile
-
-  // "a b c" from the parts that are switched on, e.g. cls('x', true && 'y', false && 'z') -> "x y"
-  const cls = (...parts: (string | false)[]) => parts.filter(Boolean).join(' ');
 
   return (
     <div className="crayons-article-actions">
@@ -202,7 +126,7 @@ export function ArticleActions({
 
           <div className="reaction-drawer">
             <div className="reaction-drawer__container">
-              {DRAWER.map((r) => {
+              {REACTIONS.map((r) => {
                 const on = mine.includes(r.category);
                 return (
                   <button

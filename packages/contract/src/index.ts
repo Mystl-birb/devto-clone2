@@ -11,6 +11,18 @@ export const MeSchema = z.object({
   role: z.enum(['USER', 'ADMIN']),
 });
 
+
+// dev.to's reaction kinds, in drawer order. "readinglist" = the Save button (dev.to stores saves as reactions too)
+export const REACTION_CATEGORIES = ['like', 'unicorn', 'exploding_head', 'raised_hands', 'fire', 'readinglist'] as const;
+export const ReactionCategorySchema = z.enum(REACTION_CATEGORIES);
+export type ReactionCategory = z.infer<typeof ReactionCategorySchema>; // = 'like' | 'unicorn' | ...
+
+// The counts under each button + what YOU picked (like dev.to's /reactions?article_id=...)
+export const ReactionsSchema = z.object({
+  counts: z.record(ReactionCategorySchema, z.number()), // { like: 46, unicorn: 10, ..., readinglist: 7 }
+  mine: z.array(ReactionCategorySchema), // the logged-in user's picks; [] when logged out
+});
+
 // One post as shown in the feed (a "card"): no body, just what the card needs
 export const PostCardSchema = z.object({
   id: z.string(),
@@ -21,6 +33,7 @@ export const PostCardSchema = z.object({
   readingTime: z.number(),
   reactionsCount: z.number(),
   commentsCount: z.number(),
+    topReactions: z.array(ReactionCategorySchema), // up to 3 kinds, most used first: the card's little icons
   createdAt: z.string(), // ISO date text
   author: z.object({
     username: z.string(),
@@ -62,16 +75,6 @@ export const PostSourceSchema = z.object({
 export type PostSource = z.infer<typeof PostSourceSchema>;
 export type PostInput = z.infer<typeof PostInputSchema>;
 
-// dev.to's reaction kinds, in drawer order. "readinglist" = the Save button (dev.to stores saves as reactions too)
-export const REACTION_CATEGORIES = ['like', 'unicorn', 'exploding_head', 'raised_hands', 'fire', 'readinglist'] as const;
-export const ReactionCategorySchema = z.enum(REACTION_CATEGORIES);
-export type ReactionCategory = z.infer<typeof ReactionCategorySchema>; // = 'like' | 'unicorn' | ...
-
-// The counts under each button + what YOU picked (like dev.to's /reactions?article_id=...)
-export const ReactionsSchema = z.object({
-  counts: z.record(ReactionCategorySchema, z.number()), // { like: 46, unicorn: 10, ..., readinglist: 7 }
-  mine: z.array(ReactionCategorySchema), // the logged-in user's picks; [] when logged out
-});
 
 export type Reactions = z.infer<typeof ReactionsSchema>;
 export const FeedSortSchema = z.enum(['relevant', 'latest', 'top']);

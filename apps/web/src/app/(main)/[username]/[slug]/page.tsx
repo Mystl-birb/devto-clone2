@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getMe, serverApi } from '../../../../lib/api';
+import { ArticleActions } from './ArticleActions';
 
 export const dynamic = 'force-dynamic'; // render on every request
 
@@ -42,8 +43,10 @@ export default async function PostPage({ params }: Props) {
 
   return (
     <div className="article-layout">
-      {/* left: reaction buttons (reactions lesson) */}
-      <aside className="article-actions" aria-label="Article actions" />
+            {/* left: reactions, comments, save... (phones: a bar stuck to the bottom). Drafts get none, like dev.to */}
+      <aside className="article-actions" aria-label="Article actions">
+        {post.published && <ArticleActions postId={post.id} commentsCount={post.commentsCount} loggedIn={!!me} />}
+      </aside>
 
       <div>
          {/* drafts: dev.to's notice, word for word. "Click to edit" only for the author */}

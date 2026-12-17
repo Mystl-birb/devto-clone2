@@ -61,8 +61,23 @@ export const PostSourceSchema = z.object({
 });
 export type PostSource = z.infer<typeof PostSourceSchema>;
 export type PostInput = z.infer<typeof PostInputSchema>;
+
+// dev.to's reaction kinds, in drawer order. "readinglist" = the Save button (dev.to stores saves as reactions too)
+export const REACTION_CATEGORIES = ['like', 'unicorn', 'exploding_head', 'raised_hands', 'fire', 'readinglist'] as const;
+export const ReactionCategorySchema = z.enum(REACTION_CATEGORIES);
+export type ReactionCategory = z.infer<typeof ReactionCategorySchema>; // = 'like' | 'unicorn' | ...
+
+// The counts under each button + what YOU picked (like dev.to's /reactions?article_id=...)
+export const ReactionsSchema = z.object({
+  counts: z.record(ReactionCategorySchema, z.number()), // { like: 46, unicorn: 10, ..., readinglist: 7 }
+  mine: z.array(ReactionCategorySchema), // the logged-in user's picks; [] when logged out
+});
+
+export type Reactions = z.infer<typeof ReactionsSchema>;
 export const FeedSortSchema = z.enum(['relevant', 'latest', 'top']);
 export type FeedSort = z.infer<typeof FeedSortSchema>; // = 'relevant' | 'latest' | 'top'
+
+
 
 const c = initContract();
 
@@ -155,6 +170,31 @@ export const contract = c.router(
         },
       },
   },
+    // /reactions, NOT /posts/:id/reactions: that would look like get's /posts/:username/:slug
+    reactions: {
+      get: {
+        method: 'GET',
+        path: '/reactions',
+        query: z.object({ postId: z.string() }), // /api/reactions?postId=...
+        responses: {
+          200: ReactionsSchema,
+          404: z.object({ message: z.string() }),
+        },
+      },
+      // Click a reaction: adds it, or removes it if you already gave it (a "toggle")
+      toggle: {
+        method: 'POST',
+        path: '/reactions',
+        body: z.object({ postId: z.string(), category: ReactionCategorySchema }),
+        responses: {
+          200: z.object({ result: z.enum(['create', 'destroy']), category: ReactionCategorySchema }), // dev.to's answer
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+    },
+
     auth: {
       me: {
         method: 'GET',

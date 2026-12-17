@@ -39,6 +39,10 @@ type DevtoArticle = {
   };
 };
 
+// dev.to's /reactions?article_id=... answer (the same one its own post page loads)
+type DevtoReactionCounts = {
+  article_reaction_counts: { category: string; count: number }[]; // [{ category: 'like', count: 46 }, ...]
+};
 // ---- Helpers ---------------------------------------------------------------
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -123,7 +127,10 @@ export class DevtoImportService {
     for (const id of uniqueIds) {
       try {
         const article = await getJson<DevtoArticle>(`${API}/articles/${id}`);
-        await this.saveArticle(article);
+        await sleep(DELAY_MS);
+        // not in the article JSON: the per-kind counts (46 likes, 10 unicorns...) come from a 2nd request
+        const reactions = await getJson<DevtoReactionCounts>(`https://dev.to/reactions?article_id=${id}`);
+        await this.saveArticle(article, reactions);
         saved++;
       } catch (err) {
         // one bad article (deleted, name clash, ...) shouldn't stop the whole import
@@ -136,7 +143,7 @@ export class DevtoImportService {
   }
 
   // Save ONE article and its author. upsert = update if it exists, insert if not.
-  private async saveArticle(a: DevtoArticle) {
+  private async saveArticle(a: DevtoArticle, r: DevtoReactionCounts) {
     const author = await this.prisma.user.upsert({
       where: { devtoUserId: a.user.user_id },
       update: { name: a.user.name || a.user.username, avatarUrl: a.user.profile_image_90 },
@@ -148,13 +155,22 @@ export class DevtoImportService {
       },
     });
 
+    // [{ category: 'like', count: 46 }, ...] -> { like: 46, ... }  (like {x['category']: x['count'] for x in ...})
+    const devtoReactions = Object.fromEntries(r.article_reaction_counts.map((c) => [c.category, c.count]));
+
+    // our own users' reactions on this post (saves don't count), kept on top of dev.to's number
+    const ours = await this.prisma.reaction.count({
+      where: { post: { devtoId: a.id }, category: { not: 'readinglist' } },
+    });
+
     const fields = {
       title: a.title,
       bodyHtml: a.body_html,
       coverImageUrl: a.cover_image,
       tags: a.tags,
       readingTime: a.reading_time_minutes,
-      reactionsCount: a.public_reactions_count,
+      reactionsCount: a.public_reactions_count + ours,
+      devtoReactions,
       commentsCount: a.comments_count,
     };
     await this.prisma.post.upsert({

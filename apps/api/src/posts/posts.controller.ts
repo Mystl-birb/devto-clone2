@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
 import { contract, type FeedSort } from '@devto/contract';
-import type { Post as PostRow, User } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { cleanHtml } from './clean-html';
 
@@ -14,8 +14,25 @@ function daysAgo(days: number) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 }
 
-// DB row -> what a card needs (never the author's email!). Used by the feed AND the post page.
-function toCard(p: PostRow & { author: User }) {
+// The columns a card needs. NOT bodyHtml (~26 KB each) and never the author's email.
+const CARD_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  tags: true,
+  coverImageUrl: true,
+  readingTime: true,
+  reactionsCount: true,
+  commentsCount: true,
+  createdAt: true,
+  author: { select: { username: true, name: true, avatarUrl: true } },
+} satisfies Prisma.PostSelect;
+
+// The TypeScript type of one row loaded with CARD_SELECT
+type CardRow = Prisma.PostGetPayload<{ select: typeof CARD_SELECT }>;
+
+// DB row -> what a card needs. Used by the feed AND the post page.
+function toCard(p: CardRow) {
   return {
     id: p.id,
     slug: p.slug,
@@ -74,7 +91,7 @@ export class PostsController {
       };
     });
   }
-  
+
     // Sidebar: the most-reacted posts of the last 7 days, as plain links
   @TsRestHandler(contract.posts.trending)
   trending() {
@@ -107,7 +124,7 @@ export class PostsController {
           : [{ createdAt: 'desc' }, { id: 'desc' }], // newest first; id breaks exact-time ties
       skip,
       take,
-      include: { author: true }, // also load the User row for each post (a JOIN)
+            select: CARD_SELECT, // only the card's columns (+ the author's 3 fields, via a JOIN)
     });
   }
 
@@ -126,7 +143,7 @@ export class PostsController {
     const ids = rows.map((r) => r.id);
 
     // Step 2: load those posts with their authors (Prisma returns them in random order)
-    const posts = await this.prisma.post.findMany({ where: { id: { in: ids } }, include: { author: true } });
+       const posts = await this.prisma.post.findMany({ where: { id: { in: ids } }, select: CARD_SELECT });
 
     // Step 3: put them back in score order
     const byId = new Map(posts.map((p) => [p.id, p])); // like dict((p.id, p) for p in posts)

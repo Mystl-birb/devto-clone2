@@ -14,7 +14,7 @@ import { useMediaQuery } from './useMediaQuery';
 const ROBOT_ICON = 'M12 2a2 2 0 100 4 2 2 0 000-4zm-1 3.5h2v3.5h-2V5.5zM6 9h12a3 3 0 013 3v6a3 3 0 01-3 3H6a3 3 0 01-3-3v-6a3 3 0 013-3zm0 2a1 1 0 00-1 1v6a1 1 0 001 1h12a1 1 0 001-1v-6a1 1 0 00-1-1H6zm2.5 2.25a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5zm7 0a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5z';
 const COG_ICON = 'M12 1l9.5 5.5v11L12 23l-9.5-5.5v-11L12 1zm0 2.311L4.5 7.653v8.694l7.5 4.342 7.5-4.342V7.653L12 3.311zM12 16a4 4 0 110-8 4 4 0 010 8zm0-2a2 2 0 100-4 2 2 0 000 4z';
 
-type Field = 'title' | 'tags' | 'body';
+type Field = 'title' | 'tags' | 'body' | 'actions'; // actions = the footer buttons (dev.to: "editor-actions")
 
 // "JavaScript, Web Dev, js" -> ["javascript", "webdev", "js"] (max 4, no repeats)
 function parseTags(text: string) {
@@ -36,13 +36,16 @@ function autoGrow(el: HTMLTextAreaElement | null) {
 export function Editor({ initial }: { initial?: PostSource }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState(initial?.title ?? '');
-  const [tags, setTags] = useState(initial?.tags.join(', ') ?? '');
-  const [body, setBody] = useState(initial?.bodyMarkdown ?? '');
+    // the last saved version (for /new: empty). The form starts from it, and "Revert" goes back to it.
+  const saved = { title: initial?.title ?? '', tags: initial?.tags.join(', ') ?? '', body: initial?.bodyMarkdown ?? '' };
+  const [title, setTitle] = useState(saved.title);
+  const [tags, setTags] = useState(saved.tags);
+  const [body, setBody] = useState(saved.body);
+  const edited = title !== saved.title || tags !== saved.tags || body !== saved.body; // computed, not stored
   const [focused, setFocused] = useState<Field | null>(null); // which help box to show
   const [helpTop, setHelpTop] = useState(0); // the help box lines up with that field
   const [mode, setMode] = useState<'edit' | 'preview'>('edit'); // the Edit / Preview tabs
-    const mobile = useMediaQuery('(max-width: 767px)'); // dev.to shows fewer cover buttons on phones
+  const mobile = useMediaQuery('(max-width: 767px)'); // dev.to shows fewer cover buttons on phones
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
@@ -52,7 +55,7 @@ export function Editor({ initial }: { initial?: PostSource }) {
   useLayoutEffect(() => autoGrow(bodyRef.current), [body, mode]);
 
   function showHelp(field: Field) {
-    return (e: React.FocusEvent<HTMLElement>) => {
+    return (e: React.SyntheticEvent<HTMLElement>) => {
       setFocused(field);
       setHelpTop(e.currentTarget.getBoundingClientRect().top);
     };
@@ -81,6 +84,15 @@ export function Editor({ initial }: { initial?: PostSource }) {
     enabled: mode === 'preview',
     staleTime: Infinity,
   });
+
+  // "Revert new changes": dev.to asks first, then puts back the last saved version
+  function revert() {
+    if (!window.confirm('Are you sure you want to revert to the previous save?')) return;
+    setTitle(saved.title);
+    setTags(saved.tags);
+    setBody(saved.body);
+    setFocused(null);
+  }
 
   function switchTo(next: 'edit' | 'preview') {
     setMode(next);
@@ -235,14 +247,14 @@ export function Editor({ initial }: { initial?: PostSource }) {
       )}
 
       <aside className="editor-aside">
-        {focused && (
+        {focused && mode === 'edit' && (
           <div className="editor-help-sticky" style={{ top: helpTop }}>
             <div className="editor-help">{HELP[focused]}</div>
           </div>
         )}
       </aside>
 
-      <footer className="editor-footer">
+      <footer className="editor-footer" onMouseEnter={showHelp('actions')} onFocus={showHelp('actions')}>
         <button
           type="button"
           className="editor-btn editor-btn-primary"
@@ -276,6 +288,11 @@ export function Editor({ initial }: { initial?: PostSource }) {
           </svg>
           <span className="editor-btn-label">Advanced Options</span>
         </button>
+        {edited && (
+          <button type="button" className="editor-btn editor-btn-revert" disabled={save.isPending} onClick={revert}>
+            Revert <span className="editor-btn-revert-words">new changes</span>
+          </button>
+        )}
         {save.isError && <p className="editor-error">{save.error.message}</p>}
       </footer>
     </div>
@@ -284,6 +301,19 @@ export function Editor({ initial }: { initial?: PostSource }) {
 
 // dev.to's help texts, word for word
 const HELP: Record<Field, React.ReactNode> = {
+      actions: (
+    <>
+      <h4>Publishing Tips</h4>
+      <ul>
+        <li>Ensure your post has a cover image set to make the most of the home feed and social media platforms.</li>
+        <li>Share your post on social media platforms or with your co-workers or local communities.</li>
+        <li>
+          Ask people to leave questions for you in the comments. It&apos;s a great way to spark additional discussion
+          describing personally why you wrote it or why people might find it helpful.
+        </li>
+      </ul>
+    </>
+  ),
   title: (
     <>
       <h4>Writing a Great Post Title</h4>

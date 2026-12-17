@@ -3970,3 +3970,13 @@ div.highlight .highlight {
   transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
 }
 .article-author-action:hover { z-index: 1; background: rgba(0, 0, 0, 0.035); color: #090909; }
+
+/* ===== Editor: agent-session link, Revert button ===== */
+/* Upload Agent Session: a .c-link.c-link--icon-alone (not a button) — lighter grey, no hover background */
+.toolbar-link { color: rgb(90, 88, 82); }       /* --link-color: grey-700 */
+.toolbar-link:hover { background: transparent; color: rgb(51, 62, 169); }
+/* Revert new changes: .c-btn.whitespace-nowrap.color-base-60.hover:color-accent-danger.fs-xs */
+.editor-btn-revert { color: #717171; font-size: 12px; line-height: 1.5; white-space: nowrap; background: transparent; }
+.editor-btn-revert:hover:enabled { background: rgba(64, 78, 211, 0.1); color: rgb(220, 38, 38); }
+.editor-btn-revert-words { display: none; }      /* "new changes": .hidden.s:inline */
+@media (min-width: 640px) { .editor-btn-revert-words { display: inline; } }

@@ -346,7 +346,39 @@ body:has(.registration-section) {
 
 @media (min-width: 1024px) {
   .home { grid-template-columns: 240px 2fr 1fr; gap: 16px; padding: 16px; }  /* measured at 1280px */
-  .right-sidebar { display: block; }
+  /* dev.to: aside.sidebar-additional = .grid .gap-4, align-content start */
+  .right-sidebar { display: grid; gap: 16px; align-content: start; min-width: 0; }
+}
+
+/* ----- right sidebar widget ("trending guides/resources"), pulled from dev.to ----- */
+.widget {                                  /* dev.to .widget */
+  position: relative;
+  overflow: hidden;
+  display: block;
+  padding: 0 16px 16px;
+  margin: 8px 0 16px;
+}
+.widget-header {                           /* dev.to .widget header */
+  position: relative;
+  padding: 8px 0;
+  font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, Courier, monospace;
+  font-size: 0.9em;                        /* 14.4px / 21.6px measured */
+  line-height: 1.5;
+  font-weight: bold;
+  color: rgb(55, 53, 47);                  /* --card-color */
+}
+.widget-header h4 { margin: 0; font-size: inherit; }   /* dev.to reset: h4 { margin: 0 } */
+.widget-body { overflow-wrap: break-word; }
+.widget-link {                             /* dev.to .crayons-link .crayons-link--contentful */
+  display: block;
+  padding: 16px;
+  border-bottom: 1px solid rgb(249, 249, 248);   /* --body-bg */
+  color: rgb(90, 88, 82);                        /* --link-color */
+  text-decoration: none;
+}
+.widget-link:hover {                       /* measured on hover */
+  background: #fff;                              /* --card-bg */
+  color: rgb(51, 62, 169);                       /* --link-color-hover */
 }
 
 /* ----- left sidebar ----- */

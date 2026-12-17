@@ -7,6 +7,12 @@ import { cleanHtml } from './clean-html';
 
 const PAGE_SIZE = 20;
 const TOP_DAYS = 7; // "Top" = most reactions in the last 7 days (dev.to's /top/week)
+const TRENDING_COUNT = 20; // dev.to's sidebar shows 20 links
+
+// The date `days` days ago, e.g. daysAgo(7) = one week ago
+function daysAgo(days: number) {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+}
 
 // DB row -> what a card needs (never the author's email!). Used by the feed AND the post page.
 function toCard(p: PostRow & { author: User }) {
@@ -68,10 +74,31 @@ export class PostsController {
       };
     });
   }
+  
+    // Sidebar: the most-reacted posts of the last 7 days, as plain links
+  @TsRestHandler(contract.posts.trending)
+  trending() {
+    return tsRestHandler(contract.posts.trending, async () => {
+      const posts = await this.prisma.post.findMany({
+        where: { createdAt: { gte: daysAgo(TOP_DAYS) } },
+        orderBy: [{ reactionsCount: 'desc' }, { createdAt: 'desc' }],
+        take: TRENDING_COUNT,
+        // select = load ONLY these columns (not the big bodyHtml)
+        select: { id: true, title: true, slug: true, author: { select: { username: true } } },
+      });
+
+      return {
+        status: 200,
+        body: {
+          posts: posts.map((p) => ({ id: p.id, title: p.title, slug: p.slug, username: p.author.username })),
+        },
+      };
+    });
+  }
 
   // "latest" and "top" are plain sorts, so Prisma can do them directly
   private simplePage(sort: Exclude<FeedSort, 'relevant'>, skip: number, take: number) {
-    const weekAgo = new Date(Date.now() - TOP_DAYS * 24 * 60 * 60 * 1000);
+    const weekAgo = daysAgo(TOP_DAYS);
     return this.prisma.post.findMany({
       where: sort === 'top' ? { createdAt: { gte: weekAgo } } : {}, // gte = "greater than or equal" (>=)
       orderBy:

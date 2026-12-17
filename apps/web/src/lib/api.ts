@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { initClient } from '@ts-rest/core';
 import { contract } from '@devto/contract';
@@ -13,8 +14,9 @@ export async function serverApi() {
 }
 
 // Who is logged in? Returns the user, or null.
-export async function getMe() {
+// cache(): the Header AND the home page both ask this; the API is called once per request.
+export const getMe = cache(async () => {
   const api = await serverApi();
   const res = await api.auth.me();
   return res.status === 200 ? res.body.user : null;
-}
+});

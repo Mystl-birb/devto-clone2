@@ -711,6 +711,7 @@ body:has(.registration-section) {
   font-size: 14px;
   line-height: 24px;
   color: rgb(61, 61, 61);                 /* measured */
+  text-align: center;                     /* .crayons-btn: also centers each reaction icon in its circle */
   text-decoration: none;
 }
 .story-btn:hover {
@@ -721,22 +722,21 @@ body:has(.registration-section) {
   margin-right: 4px;                      /* measured: comment icon -> number */
   fill: currentColor;                     /* dev.to's comment icon takes the button's text color */
 }
-.story-reaction-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;                            /* measured: 18px icon in a 28px circle */
+/* top 3 reaction icons: dev.to's .multiple_reactions_aggregate (crayons.css, measured 28px circles overlapping 10.5px) */
+.multiple_reactions_aggregate { display: flex; align-items: center; }
+.multiple_reactions_icons_container { display: flex; flex-direction: row; align-items: center; }
+.crayons_icon_container {
+  display: inline-block;
+  width: 28px;
   height: 28px;
-  margin-right: 3.5px;                    /* measured gap between circle and number */
-  border: 2px solid #fff;
+  margin-right: -0.75em;                  /* pulls the next circle on top of this one */
+  border: 2px solid rgb(255, 255, 255);   /* --card-bg: the white ring between circles */
   border-radius: 15px;
-  background: rgb(249, 249, 248);
+  background-color: rgb(249, 249, 248);   /* --body-bg */
 }
-.story-reaction-icon img {
-  display: block;
-  width: 18px;                            /* pulled from dev.to: 18x18 image in the 28px circle */
-  height: 18px;
-}
+.multiple_reactions_aggregate img { margin-top: -3px; vertical-align: middle; }
+.aggregate_reactions_counter { margin-left: 1em; }
+
 /* the words "reactions" / "comments" are hidden on phones (only numbers), like dev.to */
 .story-btn-label { display: none; }
 @media (min-width: 640px) {
@@ -3377,35 +3377,6 @@ div.highlight .highlight {
   display: none !important;
 }
 
-.multiple_reactions_aggregate {
-  display: flex;
-  align-items: center;
-}
-
-.multiple_reactions_aggregate .multiple_reactions_icons_container {
-  display: flex;
-  align-items: center;
-  flex-direction: row;
-}
-
-.multiple_reactions_aggregate .crayons_icon_container {
-  display: inline-block;
-  background-color: var(--body-bg);
-  border: 2px solid var(--card-bg);
-  border-radius: 15px;
-  margin-right: -0.75em;
-  width: 28px;
-  height: 28px;
-}
-
-.multiple_reactions_aggregate img {
-  margin-top: -3px;
-  vertical-align: middle;
-}
-
-.multiple_reactions_aggregate .aggregate_reactions_counter {
-  margin-left: 1em;
-}
 
 .crayons-btn {
   --brand-apple-bg: #000;
@@ -4199,3 +4170,28 @@ div.highlight .highlight {
 }
 .article-more-btn svg { fill: currentColor; vertical-align: bottom; }   /* .crayons-icon */
 .article-more-btn:hover { background: rgba(0, 0, 0, 0.035); color: #090909; }
+
+/* the counts row under the author: dev.to's .multiple_reactions_engagement */
+.multiple_reactions_engagement {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: calc(0.1em + 0.1vw);
+  min-height: 54px;
+  padding: 0.5em 0;
+  cursor: default;
+}
+@media (min-width: 480px) { .multiple_reactions_engagement { column-gap: 1.7em; } }
+@media (min-width: 640px) { .multiple_reactions_engagement { column-gap: 2.2em; } }
+.multiple_reactions_engagement > button {
+  display: flex;
+  flex-direction: row;                    /* dev.to: !important, beats .crayons-reaction's column at 768+ */
+  column-gap: 0.3em;
+  align-items: center;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.multiple_reactions_engagement > button.hidden { display: none; }
+.multiple_reactions_engagement .crayons-reaction__icon { padding: 4px; border-radius: 6px; }   /* .p-1, var(--radius) */
+.crayons-reaction--unicorn:hover,
+.crayons-reaction--unicorn.user-activated { --reaction-color: rgb(5, 150, 105); --reaction-bg: rgba(5, 150, 105, 0.1); }

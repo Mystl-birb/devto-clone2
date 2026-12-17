@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { PostCard as PostCardData } from '@devto/contract';
+import { REACTIONS } from '../../lib/reactions';
 
 // month - day like the real web
 function shortDate(iso: string) {
@@ -55,12 +56,24 @@ export function PostCard({ post }: { post: PostCardData }) {
               {/* dev.to hides the reactions button completely when there are none */}
               {post.reactionsCount > 0 && (
                 <Link href={url} className="story-btn">
-                    <span className="story-reaction-icon">
-                    {/* dev.to's own image, downloaded into public/reactions/ */}
-                    <img src="/reactions/sparkle-heart.svg" alt="" width={18} height={18} />
-                  </span>
-                  {post.reactionsCount}
-                  <span className="story-btn-label">&nbsp;{plural(post.reactionsCount, 'reaction')}</span>
+                                      <div className="multiple_reactions_aggregate">
+                    {/* the top 3 kinds as overlapping circles. dir="rtl" lays them out right-to-left, so dev.to
+                        reverses the list first: the most used one ends up on the LEFT, drawn on top */}
+                    <span className="multiple_reactions_icons_container" dir="rtl">
+                      {[...post.topReactions].reverse().map((category) => {
+                        const r = REACTIONS.find((x) => x.category === category)!; // ! = it's always in the list
+                        return (
+                          <span key={category} className="crayons_icon_container">
+                            <img src={r.icon} width={18} height={18} alt={r.name} />
+                          </span>
+                        );
+                      })}
+                    </span>
+                    <span className="aggregate_reactions_counter">
+                      {post.reactionsCount}
+                      <span className="story-btn-label">&nbsp;{plural(post.reactionsCount, 'reaction')}</span>
+                    </span>
+                  </div>
                 </Link>
               )}
               <Link href={`${url}#comments`} className="story-btn">

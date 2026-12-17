@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getMe, serverApi } from '../../../../lib/api';
 import { ArticleActions } from './ArticleActions';
+import { ReactionsEngagement } from './ReactionsEngagement';
 
 export const dynamic = 'force-dynamic'; // render on every request
 
@@ -101,7 +102,9 @@ export default async function PostPage({ params }: Props) {
                   </div>
                 </div>
               </div>
-
+              
+              {/* the reaction counts row: dev.to only renders it when the post has reactions */}
+              {post.published && post.reactionsCount > 0 && <ReactionsEngagement postId={post.id} loggedIn={!!me} />}
               <h1 className="article-title">{post.title}</h1>
 
               <div className="article-tags">

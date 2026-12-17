@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import type { FeedSort, PostCard as PostCardData } from '@devto/contract';
 import { browserApi } from '../../lib/browserApi';
 import { PostCard } from './PostCard';
@@ -12,45 +13,54 @@ export function InfiniteFeed({
   firstPage,
   firstHasMore,
 }: {
-  sort: FeedSort; // NEW: which tab we're on, so page 2, 3... use the same order as page 1
+  sort: FeedSort;
   firstPage: PostCardData[];
   firstHasMore: boolean;
 }) {
-  const [posts, setPosts] = useState(firstPage);
-  const [page, setPage] = useState(1); // the last page we have
-  const [hasMore, setHasMore] = useState(firstHasMore);
-  const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null); // an invisible box at the end of the list
 
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isError } = useInfiniteQuery({
+    queryKey: ['posts', 'feed', sort], // the cache "name": each tab has its own list
+    queryFn: async ({ pageParam }) => {
+      const res = await browserApi.posts.list({ query: { page: pageParam, sort } });
+      if (res.status !== 200) throw new Error('Could not load posts'); // throwing = TanStack marks it as an error
+      return res.body; // { posts, hasMore }
+    },
+    initialPageParam: 1,
+    // after each page: which page comes next? undefined = "no more pages"
+    getNextPageParam: (lastPage, _allPages, lastPageParam) => (lastPage.hasMore ? lastPageParam + 1 : undefined),
+    // page 1 already came from the server: start the cache with it instead of downloading it again
+    initialData: { pages: [{ posts: firstPage, hasMore: firstHasMore }], pageParams: [1] },
+  });
+
+  // When the invisible box comes into view, ask for the next page
   useEffect(() => {
     const bottom = bottomRef.current;
-    if (!bottom || !hasMore) return;
+    if (!bottom || !hasNextPage) return;
 
-    // IntersectionObserver = "tell me when this element comes into view"
     const observer = new IntersectionObserver(
-      async ([entry]) => {
-        if (!entry.isIntersecting || loading) return;
-        setLoading(true);
-        const res = await browserApi.posts.list({ query: { page: page + 1, sort } }); // NEW: + sort
-        if (res.status === 200) {
-          setPosts((old) => [...old, ...res.body.posts]); // add the new posts under the old ones
-          setPage(page + 1);
-          setHasMore(res.body.hasMore);
-        }
-        setLoading(false);
+      ([entry]) => {
+        if (entry.isIntersecting && !isFetchingNextPage) fetchNextPage();
       },
       { rootMargin: '600px' }, // start loading 600px BEFORE the bottom, so you never see it wait
     );
     observer.observe(bottom);
-    return () => observer.disconnect(); // clean up when page/hasMore change
-  }, [page, hasMore, loading, sort]); // NEW: + sort
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const posts = data.pages.flatMap((page) => page.posts); // [[20 posts], [20 posts]] -> [40 posts]
 
   return (
     <>
       {posts.map((post) => (
         <PostCard key={post.id} post={post} />
       ))}
-      {hasMore && <div ref={bottomRef} className="feed-loading">{loading ? 'Loading…' : ''}</div>}
+      {isError && <div className="feed-loading">Couldn't load more posts.</div>}
+      {hasNextPage && (
+        <div ref={bottomRef} className="feed-loading">
+          {isFetchingNextPage ? 'Loading…' : ''}
+        </div>
+      )}
     </>
   );
 }

@@ -2,14 +2,19 @@
   "name": "@devto/web",
   "version": "1.0.0",
   "description": "",
-  
-  "scripts": { "dev": "next dev -p 3000", "build": "pnpm --filter @devto/contract build && next build", "start": "next start" },
+
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "pnpm --filter @devto/contract build && next build",
+    "start": "next start"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
     "@devto/contract": "workspace:*",
+    "@tanstack/react-query": "^5.108.7",
     "@ts-rest/core": "3.52.1",
     "next": "^16.5.1",
     "react": "^19.3.1",

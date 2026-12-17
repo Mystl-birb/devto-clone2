@@ -1,25 +1,35 @@
 'use client';
 
 import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { browserApi } from '../../../lib/browserApi';
 
 export function DevLoginForm() {
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState(''); // what's typed in the box (form state, not server data)
 
-  async function onSubmit(e: React.FormEvent) {
+  const login = useMutation({
+    mutationFn: async (email: string) => {
+      const res = await browserApi.auth.devLogin({ body: { email } });
+      if (res.status !== 200) throw new Error('Login failed');
+    },
+    onSuccess: () => {
+      window.location.href = '/'; // full reload so the header re-reads the login cookie
+    },
+  });
+
+  function onSubmit(e: React.FormEvent) {
     e.preventDefault(); // stop the browser's default "reload the page" submit
-    const res = await browserApi.auth.devLogin({ body: { email } });
-    if (res.status === 200) window.location.href = '/';
-    else setError('Login failed');
+    login.mutate(email);
   }
 
   return (
     <form className="login-dev" onSubmit={onSubmit}>
       <p className="login-or">OR (dev only)</p>
       <input type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <button className="btn btn-outline">Dev login</button>
-      {error && <p className="login-error">{error}</p>}
+      <button className="btn btn-outline" disabled={login.isPending}>
+        Dev login
+      </button>
+      {login.isError && <p className="login-error">{login.error.message}</p>}
     </form>
   );
 }

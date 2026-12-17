@@ -765,11 +765,11 @@ body:has(.registration-section) {
   padding: 0;
 }
 .article-layout > * { min-width: 0; }   /* lets long code blocks scroll instead of stretching the column */
-.article-actions { display: none; }     /* reactions bar comes in the reactions lesson */
+/* phones: .article-actions is an empty 0px row; the reactions bar inside it is fixed to the bottom of the screen */
 
 @media (min-width: 768px) {
   .article-layout { grid-template-columns: 64px 1fr; gap: 8px; padding: 8px; }
-  .article-actions { display: block; grid-row-end: span 2; }   /* spans 2 rows so the sidebar sits under the article */
+  .article-actions { grid-row-end: span 2; }   /* spans 2 rows so the sidebar sits under the article */
 }
 @media (min-width: 1024px) {
   .article-layout { grid-template-columns: 64px 7fr 3fr; gap: 16px; padding: 16px; }
@@ -3980,3 +3980,222 @@ div.highlight .highlight {
 .editor-btn-revert:hover:enabled { background: rgba(64, 78, 211, 0.1); color: rgb(220, 38, 38); }
 .editor-btn-revert-words { display: none; }      /* "new changes": .hidden.s:inline */
 @media (min-width: 640px) { .editor-btn-revert-words { display: inline; } }
+
+/* ===== Post page: reactions column (dev.to's .crayons-article-actions; every value from its crayons.css) ===== */
+/* phones: a white bar stuck to the bottom of the screen */
+.crayons-article-actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 399;                                   /* calc(var(--z-dropdown) - 1) */
+  padding: 8px;
+  border-radius: 6px 6px 0 0;
+  background: rgb(255, 255, 255);
+  box-shadow: rgba(0, 0, 0, 0.2) 0px -1px 5px;
+}
+.crayons-article-actions__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-bottom: env(safe-area-inset-bottom);    /* iPhones: stay above the home bar */
+}
+/* 768+: a column that sticks while you scroll. top = header + layout padding + 6vh */
+@media (min-width: 768px) {
+  .crayons-article-actions {
+    position: sticky;
+    top: calc(56px + 0.5rem + 6vh);
+    display: grid;
+    gap: 24px;
+    justify-content: stretch;
+    padding: 0;
+    border-radius: 12px;
+    background: rgb(249, 249, 248);
+    box-shadow: none;
+  }
+  .crayons-article-actions__inner { display: grid; gap: 16px; justify-content: stretch; }
+}
+@media (min-width: 1024px) {
+  .crayons-article-actions { top: calc(56px + 1rem + 6vh); }   /* --layout-padding grows to 1rem */
+}
+
+/* one button: icon + number. The --reaction-* variables let hover/active swap the colors */
+.crayons-reaction {
+  --reaction-color: #3d3d3d;                      /* --button-ghost-color */
+  --reaction-border: inset 0 0 0 0 transparent;
+  --reaction-bg: transparent;
+  position: relative;                             /* .relative: the tooltip is placed from here */
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+  border: none;
+  background: none;
+  font-family: inherit;                           /* dev.to's base button rule: */
+  font-size: 100%;                                /*   button { font-family: inherit; font-size: 100%; */
+  line-height: 1.5;                               /*            line-height: 1.5; margin: 0; cursor: pointer } */
+  cursor: pointer;
+}
+@media (min-width: 768px) { .crayons-reaction { flex-direction: column; } }
+.crayons-reaction svg { fill: currentColor; vertical-align: bottom; }   /* .crayons-icon: no gap under the icon */
+.crayons-reaction:focus-visible {
+  border-color: transparent;
+  border-radius: 1000px;
+  background-color: rgba(0, 0, 0, 0.035);
+  box-shadow: none;
+  color: #090909;
+}
+
+.crayons-reaction__icon {
+  padding: 8px;
+  border-radius: 50%;
+  box-shadow: var(--reaction-border);
+  background: var(--reaction-bg);
+  color: var(--reaction-color);
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.crayons-reaction__icon--borderless { border-radius: 0; box-shadow: none; background: none; }
+.crayons-reaction__icon--active { display: none; }           /* the "you reacted" icon... */
+.crayons-reaction.user-activated { --reaction-border: inset 0 0 0 2px var(--reaction-color); }
+.crayons-reaction.user-activated .crayons-reaction__icon--inactive { display: none; }
+.crayons-reaction.user-activated .crayons-reaction__icon--active { display: block; }   /* ...replaces the normal one */
+
+/* hover colors (and the "on" color of Save) */
+.crayons-reaction--like:hover,
+.crayons-reaction--like.user-activated { --reaction-color: rgb(220, 38, 38); --reaction-bg: rgba(220, 38, 38, 0.1); }
+.crayons-reaction--comment:hover,
+.crayons-reaction--comment.user-activated { --reaction-color: rgb(245, 158, 11); --reaction-bg: rgba(245, 158, 11, 0.1); }
+.crayons-reaction--readinglist:hover,
+.crayons-reaction--readinglist.user-activated { --reaction-color: rgb(79, 70, 229); --reaction-bg: rgba(79, 70, 229, 0.1); }
+
+.crayons-reaction__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 18px;
+  min-height: 18px;
+  margin-left: 0;
+  color: #575757;                                 /* --base-70 */
+  font-size: 14px;
+  line-height: 18px;
+}
+@media (min-width: 768px) { .crayons-reaction__count { display: flex; min-width: auto; } }
+/* the grey square shown until the numbers load: .bg-base-40.opacity-25.radius-default, 16x16 */
+.reaction-skeleton {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 6px;
+  background: #a3a3a3;
+  opacity: 0.25;
+}
+
+/* the drawer with the 5 reactions */
+.reaction-drawer__outer {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  user-select: none;
+}
+@media (min-width: 768px) { .reaction-drawer__outer { flex-direction: column; } }
+.reaction-drawer {
+  position: absolute;                             /* placed from the (fixed / sticky) actions box */
+  top: -80px;
+  left: 15px;
+  z-index: 400;                                   /* --z-dropdown */
+  display: none;
+  flex-direction: column;
+  min-width: 250px;
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 32px;
+  background: rgb(255, 255, 255);
+  color: rgb(55, 53, 47);
+  box-shadow: rgba(0, 0, 0, 0.04) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 3px 6px, rgba(0, 0, 0, 0.04) 0px 9px 24px;
+}
+.reaction-drawer__outer.open .reaction-drawer { display: block; }
+@media (min-width: 768px) {
+  .reaction-drawer { top: -5px; left: 55px; width: max-content; max-width: 360px; }
+  .reaction-drawer__outer:hover .reaction-drawer { display: block; }
+}
+.reaction-drawer__container { display: flex; flex-direction: row; gap: 12px; }
+.reaction-drawer .crayons-reaction {
+  flex-direction: column;
+  padding: 8px 8px 4px;                           /* .pt-2.pr-2.pb-1.pl-2 */
+  border: 1px solid rgb(255, 255, 255);
+  border-radius: 20px;
+}
+.reaction-drawer .crayons-reaction:hover { background-color: rgb(249, 249, 248); }
+.reaction-drawer .crayons-reaction.user-activated { background-color: rgb(249, 249, 248); border: 1px solid rgb(212, 212, 212); }
+.reaction-drawer .crayons-reaction:focus-visible { box-shadow: 0 0 0 2px rgb(255, 255, 255), 0 0 0 4px rgb(79, 70, 229); outline: 0; }
+.reaction-drawer .crayons-reaction__icon { padding: 0; }    /* .p-0 */
+.reaction-drawer .crayons-reaction.user-activated .crayons-reaction__icon--active { border: 0; box-shadow: none; }
+.reaction-drawer .crayons-reaction__count { display: block; min-width: auto; }
+
+/* the "pop" when you react: the icon bounces and a ring flashes out of it */
+.user-animated .crayons-reaction__icon { position: relative; animation: iconPop 0.25s; }
+.user-animated .crayons-reaction__icon::before,
+.user-animated .crayons-reaction__icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.user-animated .crayons-reaction__icon::before { box-shadow: currentcolor 0 0 0 4px; opacity: 0; transform: scale(2); animation: ringPop 0.25s; }
+.user-animated .crayons-reaction__icon::after { box-shadow: transparent 0 0 0 0; opacity: 0; transform: scale(1); animation: ringPop2 0.75s; }
+@keyframes iconPop { 0% { transform: scale(0.65); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@keyframes ringPop {
+  0% { transform: scale(2); box-shadow: 0 0 0 4px currentColor; opacity: 0.00001; }
+  100% { box-shadow: 0 0 0 1px currentColor; transform: scale(1); opacity: 1; }
+}
+@keyframes ringPop2 {
+  0% { box-shadow: 0 0 0 currentColor; transform: scale(1); opacity: 0.6; }
+  100% { box-shadow: 0 0 1px 1px transparent; transform: scale(4); opacity: 0.00001; }
+}
+
+/* tooltips: .crayons-tooltip__content (they wrap, like on dev.to: "Add reaction" is 2 lines) */
+.crayons-tooltip__content {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 500;                                   /* --z-popover */
+  width: auto;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(55, 53, 47, 0.9);
+  color: rgb(255, 255, 255);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+  transition-delay: 250ms;
+}
+@media (min-width: 768px) and (max-width: 1024px) { .crayons-tooltip__content { padding: 4px 8px; font-size: 12px; } }
+.crayons-tooltip__activator:hover .crayons-tooltip__content,
+.crayons-tooltip__activator:focus-visible .crayons-tooltip__content { opacity: 1; transform: translate(-50%, 4px); }
+@media (max-width: 768px) { .crayons-reaction .crayons-tooltip__content { top: -100%; } }   /* phones: above the bar */
+@media (hover: none) { .crayons-reaction .crayons-tooltip__content { display: none; } }   /* touch screens: none */
+
+/* "..." button: .crayons-btn--ghost-dimmed.crayons-btn--icon-rounded */
+.article-more { text-align: center; }          /* .align-center */
+.article-more-btn {
+  position: relative;
+  display: inline-block;
+  padding: 7px;                                   /* 8px minus the 1px border */
+  border: 1px solid transparent;
+  border-radius: 1000px;
+  background: transparent;
+  color: #717171;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  cursor: pointer;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.article-more-btn svg { fill: currentColor; vertical-align: bottom; }   /* .crayons-icon */
+.article-more-btn:hover { background: rgba(0, 0, 0, 0.035); color: #090909; }

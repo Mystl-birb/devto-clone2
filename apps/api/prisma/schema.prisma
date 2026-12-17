@@ -28,6 +28,7 @@ model User {
   banned    Boolean  @default(false)
   createdAt DateTime @default(now())
   posts     Post[]                          // one user has many posts
+  reactions Reaction[]                      // everything this user reacted to / saved
 }
 model Post {
   id            String   @id @default(cuid())
@@ -39,13 +40,40 @@ model Post {
   coverImageUrl String?
   tags          String[]                      // Postgres can store a list of text
   readingTime   Int      @default(1)          // minutes
-  reactionsCount Int     @default(0)          // likes, unicorns, ... (for now: copied from dev.to)
+  reactionsCount Int     @default(0)          // total likes, unicorns, ... (NOT saves): feeds sort by it
+  devtoReactions Json?                        // imported posts: dev.to's own counts, e.g. {"like":46,"unicorn":10}
   commentsCount  Int     @default(0)
   published     Boolean  @default(true)       // false = draft: not in feeds, but its URL still works (dev.to: "public but secret")
   createdAt     DateTime @default(now())
   author        User     @relation(fields: [authorId], references: [id])
   authorId      String                        // the foreign key: which user wrote it
+  reactions     Reaction[]
 
   @@index([createdAt])                        // makes "newest first" fast
   @@index([reactionsCount])                   // makes "Top" (most reactions first) fast
+}
+
+
+// dev.to's 5 reactions + "readinglist" (the Save button is a reaction too on dev.to)
+enum ReactionCategory {
+  like
+  unicorn
+  exploding_head
+  raised_hands
+  fire
+  readinglist
+}
+
+// One row = one person gave one reaction to one post
+model Reaction {
+  id        String           @id @default(cuid())
+  category  ReactionCategory
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade) // user deleted -> their reactions too
+  userId    String
+  post      Post             @relation(fields: [postId], references: [id], onDelete: Cascade) // post deleted -> its reactions too
+  postId    String
+
+  @@unique([userId, postId, category])        // each kind at most once per person per post: clicking again removes it
+  @@index([postId])                           // makes "all reactions of this post" fast
 }

@@ -49,20 +49,6 @@ type CardRow = Prisma.PostGetPayload<{ select: typeof CARD_SELECT }>;
 // The 5 real reactions, in drawer order (saves are not reactions)
 const PUBLIC_REACTIONS = REACTION_CATEGORIES.filter((c) => c !== 'readinglist');
 
-  // Many rows -> cards. ONE query counts our users' reactions for all of them (not one query per post)
-  private async toCards(rows: CardRow[]) {
-    const groups = await this.prisma.reaction.groupBy({
-      by: ['postId', 'category'], // one row per (post, kind), e.g. { postId: 'p1', category: 'like', _count: { _all: 2 } }
-      where: { postId: { in: rows.map((r) => r.id) } },
-      _count: { _all: true },
-    });
-    return rows.map((row) => {
-      const ours: Partial<Record<ReactionCategory, number>> = {};
-      for (const g of groups) if (g.postId === row.id) ours[g.category] = g._count._all;
-      return toCard(row, ours);
-    });
-  }
-
 // dev.to's card icons: kinds with at least 1, most used first, max 3.
 // sort() keeps the original order for ties, so a tie goes to the one that comes first in the drawer.
 function topReactions(counts: Record<string, number>) {
@@ -189,6 +175,20 @@ export class PostsController {
         },
       });
       return { status: 200, body: { username: user.username, slug: post.slug } }; // the URL never changes
+    });
+  }
+
+  // Many rows -> cards. ONE query counts our users' reactions for all of them (not one query per post)
+  private async toCards(rows: CardRow[]) {
+    const groups = await this.prisma.reaction.groupBy({
+      by: ['postId', 'category'], // one row per (post, kind), e.g. { postId: 'p1', category: 'like', _count: { _all: 2 } }
+      where: { postId: { in: rows.map((r) => r.id) } },
+      _count: { _all: true },
+    });
+    return rows.map((row) => {
+      const ours: Partial<Record<ReactionCategory, number>> = {};
+      for (const g of groups) if (g.postId === row.id) ours[g.category] = g._count._all;
+      return toCard(row, ours);
     });
   }
 

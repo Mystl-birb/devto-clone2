@@ -4008,10 +4008,10 @@ div.highlight .highlight {
   border-radius: 8px;
   background: transparent;
   color: #3d3d3d;                              /* --base-80 */
-  line-height: 0;
+  line-height: 24px;                           /* .c-btn has font: inherit -> body's 1.5 line: 8 + 24 + 8 = 40px tall */
   cursor: pointer;
 }
-.toolbar-btn svg { width: 21px; height: 21px; fill: currentColor; }
+.toolbar-btn svg { width: 21px; height: 21px; fill: currentColor; vertical-align: bottom; }   /* .crayons-icon */
 .toolbar-btn:hover,
 .toolbar-btn[aria-expanded='true'] { z-index: 1; background: var(--editor-selected); color: var(--editor-accent); }
 @media (max-width: 1023px) { .toolbar-btn { padding: 6px; margin-right: 1px; } }

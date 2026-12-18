@@ -3737,6 +3737,10 @@ div.highlight .highlight {
 .editor-ghost::placeholder { color: #717171; opacity: 1; }      /* --base-60 */
 .editor-title-wrap { position: relative; margin-bottom: 8px; }
 .editor-title {                                /* #article-form-title */
+  /* dev.to leaves the textarea inline-block (browser default): it sits on a text line, so
+     the line's space below the baseline adds a few px under the title (DevTools: 46px textarea, taller wrapper) */
+  display: inline-block;
+  vertical-align: baseline;
   overflow: hidden;
   font-size: clamp(1.75rem, 3.5vw, 3rem);
   font-weight: 750;
@@ -3756,7 +3760,7 @@ div.highlight .highlight {
 /* .c-autocomplete--multi__wrapper inside .crayons-article-form__top: 38px tall, outlined while you type */
 .editor-tags-wrap { display: flex; align-items: center; min-width: 0; min-height: 38px; border-radius: 7px; }
 .editor-tags-wrap:focus-within { outline: 2px solid rgb(79, 70, 229); outline-offset: 4px; }
-.editor-tags-hash { flex: none; margin-right: 4px; color: #717171; font-size: 18px; font-weight: 600; }
+.editor-tags-hash { flex: none; margin-right: 4px; color: #717171; font-size: 18px; line-height: 1.5; font-weight: 600; }   /* 27px tall, like dev.to's tag row */
 .editor-tags {                                 /* #tag-input */
   display: inline-block;
   width: 185px;

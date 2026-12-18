@@ -122,28 +122,35 @@ main {
               0 0 0 4px rgba(64, 78, 211, 0.2); /* soft wide halo   TODO confirm */
 } 
 
+/* dev.to: svg.crayons-icon inside a button at left 1px + padding 8px = 9px; fill: currentColor */
 .search-icon {
   position: absolute;
-  left: 8px;
+  left: 9px;
   top: 50%;
   transform: translateY(-50%);
+  color: rgb(75, 73, 67);   /* measured (dev.to --base-80) */
   pointer-events: none;
 }
 
+/* dev.to a.crayons-header--search-brand-indicator: a block, text + inline svg */
 .search-powered {
   position: absolute;
   top: 3px;
   right: 8px;
   margin-top: 8px;
   padding-left: 3px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  display: block;
   font-size: 13px;
   line-height: 19.5px;
   color: #717171;
   background: #fff;
   pointer-events: none;
+}
+/* measured: 14x14, vertical-align -2px, colour inherited (#717171) */
+.search-powered-icon {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
 }
 
 
@@ -408,7 +415,10 @@ body:has(.registration-section) {
   margin: 0 8px 0 -8px;
 }
 .sidebar-link-icon img { display: block; width: 24px; height: 24px; }
-.left-nav { margin: 16px 0; }            /* dev.to: nav.mb-4.mt-4 */
+/* Forem _main_nav: nav.mb-4, plus mt-4 only "unless user_signed_in?".
+   The welcome card only exists when logged out, so "card followed by nav" = logged out. */
+.left-nav { margin: 0 0 16px; }
+.welcome-card + .left-nav { margin-top: 16px; }
 .sidebar-link,
 .social-link,
 .sidebar-footer a { cursor: pointer; }   /* placeholder links have no href but still look clickable, like dev.to */

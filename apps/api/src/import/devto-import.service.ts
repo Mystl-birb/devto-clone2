@@ -39,6 +39,15 @@ type DevtoArticle = {
   };
 };
 
+// dev.to's /api/comments?a_id=... answer: a tree, each comment holds its replies in `children`
+type DevtoComment = {
+  id_code: string; // e.g. "3pl99", also used in dev.to's #comment-3pl99 links
+  created_at: string;
+  body_html: string;
+  user: { user_id?: number; username?: string; name?: string; profile_image_90?: string }; // {} for a deleted comment
+  children: DevtoComment[];
+};
+
 // dev.to's /reactions?article_id=... answer (the same one its own post page loads)
 type DevtoReactionCounts = {
   article_reaction_counts: { category: string; count: number }[]; // [{ category: 'like', count: 46 }, ...]
@@ -130,8 +139,18 @@ export class DevtoImportService {
         await sleep(DELAY_MS);
         // not in the article JSON: the per-kind counts (46 likes, 10 unicorns...) come from a 2nd request
         const reactions = await getJson<DevtoReactionCounts>(`https://dev.to/reactions?article_id=${id}`);
-        await this.saveArticle(article, reactions);
+        const post = await this.saveArticle(article, reactions);
         saved++;
+        // the comments: one more request. Its own try, so a problem here doesn't count the saved article as failed
+        if (article.comments_count > 0) {
+          try {
+            await sleep(DELAY_MS);
+            const tree = await getJson<DevtoComment[]>(`${API}/comments?a_id=${id}`);
+            await this.saveComments(post.id, tree, null); // null = top level
+          } catch (err) {
+            this.logger.warn(`comments of article ${id} not imported: ${(err as Error).message}`);
+          }
+        }
       } catch (err) {
         // one bad article (deleted, name clash, ...) shouldn't stop the whole import
         failed++;
@@ -173,7 +192,7 @@ export class DevtoImportService {
       devtoReactions,
       commentsCount: a.comments_count,
     };
-    await this.prisma.post.upsert({
+    return this.prisma.post.upsert({
       where: { devtoId: a.id },
       update: fields, // already imported: refresh text and counts
       create: {
@@ -186,6 +205,33 @@ export class DevtoImportService {
     });
   }
 
+    // Save a list of comments and (calling itself) all their replies. parentId = the comment they answer.
+  private async saveComments(postId: string, list: DevtoComment[], parentId: string | null) {
+    for (const c of list) {
+      try {
+        const { user_id, username = '', name, profile_image_90 } = c.user;
+        // a deleted comment comes with an empty user {}: no author, but we keep it so its replies stay in place
+        const author = user_id
+          ? await this.prisma.user.upsert({
+              where: { devtoUserId: user_id },
+              update: { name: name || username, avatarUrl: profile_image_90 },
+              create: { devtoUserId: user_id, username, name: name || username, avatarUrl: profile_image_90 },
+            })
+          : null;
+        const fields = { bodyHtml: c.body_html, deleted: !author, authorId: author?.id ?? null };
+        const saved = await this.prisma.comment.upsert({
+          where: { devtoIdCode: c.id_code },
+          update: fields, // already imported: it may have been edited or deleted since
+          create: { ...fields, devtoIdCode: c.id_code, createdAt: new Date(c.created_at), postId, parentId },
+        });
+        await this.saveComments(postId, c.children, saved.id); // the replies point at this comment
+      } catch (err) {
+        // e.g. the commenter's username is taken by one of OUR users: skip that comment (and its replies)
+        this.logger.warn(`skipped comment ${c.id_code}: ${(err as Error).message.split('\n').pop()}`);
+      }
+    }
+  }
+
   // Step 3: delete imported posts older than KEEP_DAYS, then imported authors with no posts left
   private async deleteOldPosts() {
     const { count } = await this.prisma.post.deleteMany({
@@ -193,7 +239,7 @@ export class DevtoImportService {
       where: { devtoId: { not: null }, createdAt: { lt: this.cutoff() } }, // lt = "less than" (older)
     });
     await this.prisma.user.deleteMany({
-      where: { devtoUserId: { not: null }, posts: { none: {} } }, // imported AND has no posts
+      where: { devtoUserId: { not: null }, posts: { none: {} }, comments: { none: {} } }, // imported AND has no posts
     });
     return count;
   }

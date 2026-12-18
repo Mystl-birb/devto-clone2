@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { REACTIONS, cls, useReactions } from './useReactions';
 import { ShareMenu } from './ShareMenu';
+import { useCommentsCount } from './useComments';
 
 // dev.to's icons (copied from its HTML)
 const HEART_PLUS_ICON = (
@@ -51,6 +52,7 @@ export function ArticleActions({
 }) {
   // numbers + react(): shared with the row under the title (see useReactions.ts)
   const { counts, mine, react, popped, busy } = useReactions(postId, loggedIn);
+  const comments = useCommentsCount(postId, commentsCount); // goes up when you comment below
 
   // ---- the drawer: hover opens it, leaving closes it 500ms later (time to move the mouse onto it) ----
   const [open, setOpen] = useState(false);
@@ -157,7 +159,7 @@ export function ArticleActions({
           <span className="crayons-reaction__icon crayons-reaction__icon--borderless crayons-reaction__icon--inactive">
             {COMMENT_ICON}
           </span>
-          <span className="crayons-reaction__count">{show(commentsCount)}</span>
+          <span className="crayons-reaction__count">{show(comments)}</span>
           <span className="crayons-tooltip__content">Jump to Comments</span>
         </button>
 

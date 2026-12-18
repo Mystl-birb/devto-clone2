@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { getMe, serverApi } from '../../../../lib/api';
 import { ArticleActions } from './ArticleActions';
 import { ReactionsEngagement } from './ReactionsEngagement';
+import { Comments } from './Comments';
 
 export const dynamic = 'force-dynamic'; // render on every request
 
@@ -58,6 +59,11 @@ export default async function PostPage({ params }: Props) {
 
   const authorUrl = `/${post.author.username}`;
   const postUrl = `${authorUrl}/${post.slug}`;
+  // Forem (StoriesController): 10 top-level comments when logged out, 30 logged in (50 on #discuss posts)
+  const commentLimit = !me ? 10 : post.tags.includes('discuss') ? 50 : 30;
+  const api = await serverApi();
+  const commentsRes = await api.comments.list({ query: { postId: post.id, limit: commentLimit } });
+  const comments = commentsRes.status === 200 ? commentsRes.body.comments : [];
   const isAuthor = me?.username === post.author.username; // ?. = "if me is null, the answer is undefined"
 
   return (
@@ -157,6 +163,20 @@ export default async function PostPage({ params }: Props) {
               dangerouslySetInnerHTML={{ __html: post.bodyHtml }}
             />
           </div>
+          
+          {/* dev.to: comments only on published posts */}
+          {post.published && (
+            <Comments
+              postId={post.id}
+              comments={comments}
+              commentsCount={post.commentsCount}
+              limit={commentLimit}
+              postUrl={postUrl}
+              postAuthor={post.author.username}
+              myAvatarUrl={me?.avatarUrl ?? null}
+              loggedIn={!!me}
+            />
+          )}
         </article>
       </div>
 

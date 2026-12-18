@@ -105,6 +105,24 @@ export type FeedSort = z.infer<typeof FeedSortSchema>; // = 'relevant' | 'latest
 export const TopPeriodSchema = z.enum(['week', 'month', 'year', 'infinity']);
 export type TopPeriod = z.infer<typeof TopPeriodSchema>;
 
+// One comment. The list comes FLAT, already in display order; parentId says which comment a reply answers
+// (null = top level), so the page can rebuild the tree.
+export const CommentSchema = z.object({
+  id: z.string(),
+  code: z.string(), // the #comment-<code> anchor (dev.to's id_code for imported comments)
+  parentId: z.string().nullable(),
+  deleted: z.boolean(), // true = dev.to's "Comment deleted" box (no author, no text), its replies still show
+  bodyHtml: z.string(),
+  createdAt: z.string(), // ISO date text
+  author: z
+    .object({
+      username: z.string(),
+      name: z.string(),
+      avatarUrl: z.string().nullable(),
+    })
+    .nullable(), // null for a deleted comment
+});
+export type Comment = z.infer<typeof CommentSchema>;
 
 const c = initContract();
 
@@ -278,6 +296,38 @@ export const contract = c.router(
         responses: {
           200: z.object({ ok: z.boolean() }),
           403: z.object({ message: z.string() }),
+        },
+      },
+    },
+        comments: {
+      // GET /api/comments?postId=...&limit=10: the first `limit` top-level comments (best first) + all their replies
+      list: {
+        method: 'GET',
+        path: '/comments',
+        query: z.object({
+          postId: z.string(),
+          limit: z.coerce.number().int().min(1).max(100).default(30), // Forem: 10 logged out, 30 logged in
+        }),
+        responses: {
+          200: z.object({ comments: z.array(CommentSchema) }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+            // POST /api/comments: write a comment. parentId = the comment you answer (null = a top-level comment)
+      create: {
+        method: 'POST',
+        path: '/comments',
+        body: z.object({
+          postId: z.string(),
+          parentId: z.string().nullable(),
+          bodyMarkdown: z.string().min(1).max(25_000), // Forem: 1 to 25,000 characters
+        }),
+        responses: {
+          201: CommentSchema, // 201 = "Created": the new comment, ready to show
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+          422: z.object({ message: z.string() }), // 422 = "I understood you, but no" (e.g. a duplicate)
         },
       },
     },

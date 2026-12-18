@@ -1240,6 +1240,31 @@ body:has(.registration-section) {
   --transition-props: cubic-bezier(0.2, 0, 0, 1) 150ms;
   --z-dropdown: 400;
   --z-elevate: 1;
+  /* 15a comments: values read from dev.to's #comments (light theme) */
+  --base-10: #efefef;
+  --base-30: #bdbdbd;
+  --base-40: #a3a3a3;
+  --base-50: #8a8a8a;
+  --content-secondary-font-size: 1rem;
+  --focus: rgb(64, 78, 211);
+  --focus-halo: rgba(64, 78, 211, 0.18);
+  --form-bg: rgb(255, 255, 255);
+  --form-bg-focus: rgb(255, 255, 255);
+  --form-border-focus: rgb(64, 78, 211);
+  --form-placeholder-color: rgb(120, 118, 111);
+  --link-color-secondary: #717171;
+  --link-color-secondary-hover: #575757;
+  --tooltip-bg: rgba(55, 53, 47, 0.9);
+  --tooltip-color: rgb(255, 255, 255);
+  --z-popover: 500;
+}
+/* dev.to has a 640px step too (measured on #comments: padding 1.25rem, secondary text 1.125rem) */
+@media (min-width: 640px) {
+  .crayons-article {
+    --content-padding-x: 1.25rem;
+    --content-padding-y: 1.25rem;
+    --content-secondary-font-size: 1.125rem;
+  }
 }
 @media (min-width: 768px) {
   .crayons-article {
@@ -4818,3 +4843,366 @@ div.highlight .highlight {
 .multiple_reactions_engagement .crayons-reaction__icon { padding: 4px; border-radius: 6px; }   /* .p-1, var(--radius) */
 .crayons-reaction--unicorn:hover,
 .crayons-reaction--unicorn.user-activated { --reaction-color: rgb(5, 150, 105); --reaction-bg: rgba(5, 150, 105, 0.1); }
+
+/* ===== 15a: comments (Forem views/comments.scss + the utility classes in its views, written out).
+   Inside .crayons-article, so the var()s resolve like on dev.to. ===== */
+
+/* section#comments.text-padding.mb-4.border-t-1.border-0.border-solid.border-base-10 */
+.text-padding { padding: var(--content-padding-y) var(--content-padding-x); }
+.comments-section { margin-bottom: var(--su-4); border-top: 1px solid var(--base-10); }
+/* header.relative.flex.justify-between.items-center.mb-6 */
+.comments-header { position: relative; display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--su-6); }
+.crayons-subtitle-1 { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--base-90); line-height: var(--lh-tight); }
+@media (min-width: 640px) {
+  .crayons-subtitle-1 { font-size: var(--fs-2xl); line-height: var(--lh-base); }
+}
+.crayons-btn--secondary {
+  --bg: var(--button-secondary-bg);
+  --bg-hover: var(--button-secondary-bg-hover);
+  --color: var(--button-secondary-color);
+  --color-hover: var(--button-secondary-color-hover);
+}
+.crayons-link--secondary { color: var(--link-color-secondary); }
+.crayons-link--secondary:hover { color: var(--link-color-secondary-hover); }
+.text-styles--secondary { font-size: var(--content-secondary-font-size); }
+
+/* avatars: .crayons-avatar (24px circle with a faint ring) */
+.crayons-avatar {
+  display: inline-block;
+  position: relative;
+  flex-shrink: 0;
+  width: var(--su-6);
+  height: var(--su-6);
+  overflow: hidden;
+  border-radius: 100%;
+  background-color: var(--card-color-tertiary);
+  vertical-align: middle;
+}
+.crayons-avatar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--body-color);
+  border-radius: 100%;
+  opacity: 0.15;
+  pointer-events: none;
+}
+.crayons-avatar__image { display: block; width: 100%; height: 100%; border-radius: 100%; }
+
+/* ---- the comment box: .comment-form ---- */
+.comment-form { display: flex; margin-bottom: var(--su-4); }
+.comment-form-avatar { margin-right: var(--su-2); }             /* .mr-2.shrink-0 */
+@media (min-width: 768px) {
+  .comment-form-avatar { width: var(--su-7); height: var(--su-7); }   /* .m:crayons-avatar--l */
+}
+.comment-form__inner { display: flex; flex-flow: column; flex: 1 1 auto; min-width: 0; }
+.comment-form__field {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  margin-bottom: var(--su-3);
+  border: 1px solid var(--form-border);
+  border-radius: var(--radius);
+  background-color: var(--form-bg);
+  color: var(--body-color);
+  transition: all var(--transition-props);
+}
+.comment-form__field:focus-within {
+  border-color: var(--form-border-focus);
+  background-color: var(--form-bg-focus);
+  box-shadow: 0 0 0 1px var(--form-border-focus);
+}
+/* .crayons-textfield.crayons-textfield--ghost.comment-textarea */
+.comment-textarea {
+  display: block;
+  width: 100%;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0.5em;
+  border: none;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--body-color);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  resize: vertical;
+  transition: none;
+  appearance: none;
+}
+.comment-textarea::placeholder { color: var(--form-placeholder-color); }
+
+/* ---- one thread: <details class="comment-wrapper"> ---- */
+.comment-wrapper,
+.comment {
+  --level-n-indent: var(--su-3);
+  --level-1-indent: var(--su-4);
+}
+@media (min-width: 768px) {
+  .comment-wrapper,
+  .comment {
+    --level-n-indent: calc(var(--su-4) + var(--su-1));
+    --level-1-indent: calc(var(--su-6) + var(--su-1));
+  }
+}
+.comment-wrapper { position: relative; }
+/* collapsed: a grey bar "theB + 19 replies". Open: only the small icon, over the avatar's left side */
+.comment-wrapper > summary {
+  position: static;
+  z-index: var(--z-elevate);
+  display: block;
+  top: 0;
+  left: var(--indent);
+  margin-bottom: var(--su-4);
+  margin-left: var(--indent);
+  padding: var(--su-1) var(--su-2);
+  border-radius: var(--radius);
+  background: var(--base-0);
+  color: var(--base-60);
+  font-size: var(--fs-s);
+  font-style: italic;
+  cursor: pointer;
+  list-style: none;                                 /* no ▶ triangle (Firefox) */
+}
+.comment-wrapper > summary::-webkit-details-marker { display: none; }   /* no ▶ triangle (Chrome, Safari) */
+.comment-wrapper > summary .expanded { display: none; }
+.comment-wrapper > summary .collapsed { display: block; }
+.comment-wrapper--deep-0 > summary { --indent: 0; }
+.comment-wrapper--deep-1:not(.root) > summary { --indent: var(--level-1-indent); }
+.comment-wrapper--deep-2:not(.root) > summary { --indent: var(--level-n-indent); }
+.comment-wrapper[open] > summary {
+  position: absolute;
+  top: var(--su-8);
+  width: auto;
+  margin-left: 0;
+  padding: var(--su-1) 0;
+  background: transparent;
+}
+.comment-wrapper[open] > summary .expanded { display: block; }
+.comment-wrapper[open] > summary .collapsed { display: none; }
+.comment-wrapper[open] > summary .expanded,
+.comment-wrapper[open] > summary .collapsed { opacity: 0.5; transition: all var(--transition-props); }
+.comment-wrapper[open]:hover .expanded,
+.comment-wrapper[open]:hover .collapsed { opacity: 1; }
+.comment-wrapper > summary:hover + .comment > .comment__inner {
+  --depth-indicator-line-color: var(--base-40);
+  --depth-indicator-dot-color: var(--base-60);
+}
+/* the icons: .inline-block.align-middle (+ .m:mx-1 on top-level threads) */
+.comment-toggle-icons,
+.js-collapse-comment-content { display: inline-block; vertical-align: middle; }
+.comment-toggle-icons svg { fill: currentColor; vertical-align: bottom; }
+@media (min-width: 768px) {
+  .comment-toggle-icons-root { margin: 0 var(--su-1); }
+}
+/* dev.to's JS empties this text while open and fills it when collapsed. font-size 0 = "empty" here
+   (display: none would also drop the space before it, which dev.to keeps) */
+.comment-wrapper[open] > summary .js-collapse-comment-content { font-size: 0; }
+
+/* ---- one comment ---- */
+.comment {
+  --comment-gap: var(--su-4);
+  --dropdown-opacity: 0.5;
+  --footer-display: flex;
+}
+@media (min-width: 768px) {
+  .comment { --comment-gap: var(--su-6); }
+}
+.comment-anchor { position: absolute; top: -8px; }      /* <a name="comment-..." style="position:absolute;top:-8px"> */
+.comment.root { --first-child-indent: var(--level-n-indent); }
+.comment.root.comment--deep-0 { --first-child-indent: var(--level-1-indent); }
+/* replies are pushed right; --depth-indent says how far back the thread line reaches */
+.comment.child:not(.comment--too-deep) {
+  padding-left: var(--level-n-indent);
+  --depth-indent: var(--first-child-indent, var(--level-n-indent));
+  --depth-dots: 1;
+  --depth-dots-shadow: none;
+}
+.comment.child.comment--deep-1 { padding-left: var(--level-1-indent); --depth-indent: var(--level-1-indent); }
+.comment.child .comment.child:not(.comment--too-deep) {
+  --depth-indent: calc(var(--first-child-indent, var(--level-1-indent)) + var(--level-n-indent));
+  --depth-dots: 2;
+  --depth-dots-shadow: -7px 0 0 currentColor;
+}
+.comment.child .comment.child .comment.child:not(.comment--too-deep) {
+  --depth-indent: calc(var(--first-child-indent, var(--level-1-indent)) + (var(--level-n-indent) * 2));
+  --depth-dots: 3;
+  --depth-dots-shadow: -7px 0 0 currentColor, -14px 0 0 currentColor;
+}
+.comment.child .comment.child .comment.child .comment.child {
+  --depth-indent: calc(var(--first-child-indent, var(--level-1-indent)) + (var(--level-n-indent) * 2));
+  --depth-dots: 4;
+  --depth-dots-shadow: -7px 0 0 currentColor, -14px 0 0 currentColor, -21px 0 0 currentColor;
+}
+/* the thread line (::before, an "L" shape) and the dots (::after) left of each reply */
+.comment.child:not(.comment--too-deep) > .comment__inner::before,
+.comment.child:not(.comment--too-deep) > .comment__inner::after,
+.comment.child .comment.child .comment.child > .comment__inner::before,
+.comment.child .comment.child .comment.child > .comment__inner::after {
+  content: '';
+  position: absolute;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color var(--transition-props), border-color var(--transition-props), color var(--transition-props);
+}
+.comment.child:not(.comment--too-deep) > .comment__inner::before,
+.comment.child .comment.child .comment.child > .comment__inner::before {
+  top: var(--su-4);
+  left: calc(-1 * var(--depth-indent));
+  width: Max(0px, calc(var(--depth-indent) - 7px));
+  height: calc((var(--su-6) / 2) + 0.5px);
+  border-left: 1px solid var(--depth-indicator-line-color);
+  border-bottom: 1px solid var(--depth-indicator-line-color);
+  border-bottom-left-radius: var(--radius);
+}
+.comment.child:not(.comment--too-deep) > .comment__inner::after,
+.comment.child .comment.child .comment.child > .comment__inner::after {
+  top: calc(var(--su-4) + (var(--su-6) / 2));
+  left: -9px;
+  transform: translateY(-50%);
+  width: var(--su-1);
+  height: var(--su-1);
+  border-radius: 50%;
+  color: var(--depth-indicator-dot-color);
+  background-color: currentColor;
+  box-shadow: var(--depth-dots-shadow, none);
+}
+.comment__inner {
+  --depth-indicator-line-color: var(--base-20);
+  --depth-indicator-dot-color: var(--base-40);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: var(--comment-gap);
+}
+.comment__inner:hover,
+.comment__inner:focus-within {
+  --dropdown-opacity: 1;
+  --depth-indicator-line-color: var(--base-40);
+  --depth-indicator-dot-color: var(--base-60);
+}
+/* avatar: a.shrink-0.crayons-avatar.mt-4 (+ m:crayons-avatar--l m:mt-3 on top-level comments) */
+.comment-avatar { margin-top: var(--su-4); }
+@media (min-width: 768px) {
+  .comment-avatar-root { width: var(--su-7); height: var(--su-7); margin-top: var(--su-3); }
+}
+.comment__details { flex: 1 1 auto; min-width: 0; padding-left: var(--su-2); }
+.comment__content { padding: var(--su-1); border-radius: var(--radius); }
+/* deleted: .p-6.align-center.opacity-50.fs-s */
+.comment-deleted { padding: var(--su-6); text-align: center; opacity: 0.5; font-size: var(--fs-s); }
+
+/* header: name • date ... */
+.comment__header { display: flex; align-items: center; padding: var(--su-2) var(--su-3) 0; font-size: var(--fs-s); }
+@media (min-width: 768px) {
+  .comment__header { font-size: var(--fs-base); }
+}
+/* phones: a.flex.items-center.fw-medium.m:hidden ; 768+: div.relative.mb-4.s:mb-0.fw-medium.hidden.m:block */
+.comment-name-mobile { display: flex; align-items: center; font-weight: var(--fw-medium); }
+.comment-name-desktop { display: none; position: relative; margin-bottom: var(--su-4); font-weight: var(--fw-medium); }
+@media (min-width: 640px) {
+  .comment-name-desktop { margin-bottom: 0; }
+}
+@media (min-width: 768px) {
+  .comment-name-mobile { display: none; }
+  .comment-name-desktop { display: block; }
+}
+/* button.p-1.-my-1.-ml-1.crayons-btn.crayons-btn--ghost */
+.comment-name-btn { margin: calc(-1 * var(--su-1)) 0 calc(-1 * var(--su-1)) calc(-1 * var(--su-1)); padding: var(--su-1); font-weight: var(--fw-medium); }
+/* "Author" medal: span.crayons-hover-tooltip.inline-block (-mr-2 on phones, -ml-2 from 768) */
+.comment-op { display: inline-block; }
+.comment-op svg { fill: currentColor; vertical-align: bottom; }
+.comment-op-mobile { margin-right: calc(-1 * var(--su-2)); }
+.comment-op-desktop { margin-left: calc(-1 * var(--su-2)); }
+.crayons-hover-tooltip[data-tooltip] { position: relative; }
+.crayons-hover-tooltip[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: var(--z-popover);
+  left: 0;
+  bottom: 100%;
+  display: none;
+  width: max-content;
+  padding: var(--su-2) var(--su-3);
+  border-radius: var(--radius);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-color);
+  font-size: var(--fs-s);
+  font-style: normal;
+  font-weight: var(--fw-normal);
+  line-height: var(--lh-tight);
+  pointer-events: none;
+  transform: translateY(var(--su-1));
+}
+.crayons-hover-tooltip[data-tooltip]:hover::after {
+  display: block;
+  transform: translateY(calc(-1 * var(--su-1)));
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  .crayons-hover-tooltip[data-tooltip]::after { padding: var(--su-1) var(--su-2); font-size: var(--fs-xs); }
+}
+/* span.color-base-30.px-2.m:pl-0 */
+.comment-dot { padding: 0 var(--su-2); color: var(--base-30); }
+@media (min-width: 768px) {
+  .comment-dot { padding-left: 0; }
+}
+.comment-date { font-size: var(--fs-s); }                    /* .fs-s */
+.comment__dropdown { position: relative; top: calc(-1 * var(--su-2)); margin-left: auto; margin-right: calc(-1 * var(--su-3)); }
+@media (min-width: 640px) {
+  .comment__dropdown-trigger { opacity: var(--dropdown-opacity); }
+}
+.comment__body { margin: var(--su-2) 0 var(--su-4); padding: 0 var(--su-3); }
+
+/* footer: Like + Reply (or "Thread") */
+.comment__footer { display: var(--footer-display); align-items: center; padding-top: var(--su-1); }
+.comment-footer-btn { display: inline-flex; margin-right: var(--su-1); }    /* .inline-flex.mr-1 */
+.comment-footer-btn svg { fill: currentColor; }
+.comment-reply-label { display: none; }                      /* .hidden.m:inline-block */
+@media (min-width: 768px) {
+  .comment-reply-label { display: inline-block; }
+}
+/* span.fs-s.inline-flex.items-center.fs-italic.color-base-50.pl-1 */
+.comment-thread { display: inline-flex; align-items: center; padding-left: var(--su-1); color: var(--base-50); font-size: var(--fs-s); font-style: italic; }
+.comment-thread svg { fill: currentColor; }
+
+/* below the comments: div.align-center */
+.comments-actions { text-align: center; }
+.comments-view-full { margin-bottom: var(--su-4); }
+.comments-view-full .crayons-btn { width: 100%; }           /* .w-100 */
+/* nav.fs-s.align-center.block: Code of Conduct • Report abuse */
+.comments-conduct { display: block; font-size: var(--fs-s); text-align: center; }
+.comments-conduct a { cursor: pointer; }
+.comments-conduct-dot { padding: 0 var(--su-2); opacity: 0.25; }
+/* icon-only buttons: same padding on every side (dev.to .crayons-btn--icon; --s makes it 4px) */
+.crayons-btn--icon {
+  --horizontal-padding: var(--su-2);
+  padding-left: calc(var(--horizontal-padding) - var(--border-width));
+  padding-right: calc(var(--horizontal-padding) - var(--border-width));
+}
+.crayons-btn--icon.crayons-btn--s { --horizontal-padding: var(--su-1); }
+/* Submit + Preview: .comment-form__buttons.mb-4.flex.items-center.flex-wrap.gap-2 (always shown: .flex wins) */
+.comment-form__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--su-2); margin-bottom: var(--su-4); }
+.comment-form__buttons .crayons-btn { margin-right: var(--su-2); }   /* .mr-2 */
+
+/* ===== 15b: writing comments (Forem views/comments.scss) ===== */
+/* clicked into the box: it grows to 128px (.comment-form--initiated) */
+.comment-form--initiated .comment-textarea { height: 128px; }
+/* the Preview box: hidden until Preview is clicked, then it takes the textarea's place */
+.comment-form__preview {
+  display: none;
+  margin-bottom: var(--su-3);
+  padding: var(--su-4);
+  border: 1px solid var(--base-20);
+  border-radius: var(--radius);
+  background: var(--card-bg);
+}
+.comment-form.preview-open .comment-form__preview { display: block; }
+.comment-form.preview-open .comment-form__field { display: none; }
+/* a reply box: form.comment-form.pt-4, opened inside .comment__details, which hides that comment's footer */
+.comment-form--reply { padding-top: var(--su-4); }
+.comment__details.replying { --footer-display: none; }
+/* Dismiss: .crayons-btn--ghost.ml-auto (pushed to the right, no .mr-2) */
+.comment-form__buttons .comment-form-dismiss { margin-left: auto; margin-right: 0; }

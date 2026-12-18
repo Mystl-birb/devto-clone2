@@ -14,9 +14,11 @@
   "type": "module",
   "dependencies": {
     "@devto/contract": "workspace:*",
+    "@picmo/popup-picker": "^5.8.5",
     "@tanstack/react-query": "^5.108.7",
     "@ts-rest/core": "3.52.1",
     "next": "^16.5.1",
+    "picmo": "^5.8.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^3.25.76"

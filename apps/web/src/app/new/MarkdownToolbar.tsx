@@ -42,9 +42,13 @@ function Icon({ paths }: { paths: string[] }) {
 type Props = {
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   onError: (message: string) => void; // shows dev.to's snackbar (bottom-left message)
+  // Forem uses the same toolbar in the comment boxes. Differences: no "Upload Agent Session" link,
+  // and extra buttons after Upload image (the comment box's Emoji button goes in `extraButtons`)
+  variant?: 'editor' | 'comment';
+  extraButtons?: React.ReactNode;
 };
 
-export function MarkdownToolbar({ textareaRef, onError }: Props) {
+export function MarkdownToolbar({ textareaRef, onError, variant = 'editor', extraButtons }: Props) {
   // dev.to: 5 buttons on phones, 7 from 768px, 10 from 1280px; the rest go in the menu
   const small = useMediaQuery('(max-width: 767px)');
   const large = useMediaQuery('(min-width: 768px) and (max-width: 1279px)');
@@ -212,8 +216,9 @@ export function MarkdownToolbar({ textareaRef, onError }: Props) {
           )}
         </button>
       )}
-      {/* placeholder: looks like dev.to's, does nothing (no agent sessions in our clone) */}
-      {!tiny && agentSession}
+      {extraButtons}
+      {/* placeholder: looks like dev.to's, does nothing (no agent sessions in our clone). Editor only */}
+      {variant === 'editor' && !tiny && agentSession}
 
       <button
         ref={moreRef}
@@ -231,7 +236,7 @@ export function MarkdownToolbar({ textareaRef, onError }: Props) {
         // dev.to: 2 rows on phones, 1 row otherwise, filled column by column
         <div className="toolbar-menu" role="menu" style={{ gridTemplateRows: `repeat(${small ? 2 : 1}, minmax(0, 1fr))` }}>
           {inMenu.map((f) => button(f, true))}
-          {tiny && agentSession}
+          {variant === 'editor' && tiny && agentSession}
         </div>
       )}
     </div>

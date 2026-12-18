@@ -1,6 +1,8 @@
 // The editor toolbar's buttons: what Markdown each one adds, ported from dev.to's own code
 // (Forem: app/javascript/crayons/MarkdownToolbar/markdownSyntaxFormatters.jsx).
 
+import type { KeyboardEvent } from 'react'; // React's keyboard event (not the browser's own KeyboardEvent)
+
 // What the textarea looks like right now
 type Input = { value: string; selectionStart: number; selectionEnd: number };
 
@@ -226,6 +228,18 @@ export const FORMATTERS: Formatter[] = [
     format: wrap('---\n', '', true),
   },
 ];
+
+// Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+Shift+K, Ctrl+U, Ctrl+Shift+X (Cmd on Mac) in a textarea: run the matching
+// formatter. Used by the comment boxes (Forem registers the same shortcuts on the comment textarea).
+export function handleFormatShortcut(e: KeyboardEvent<HTMLTextAreaElement>) {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const formatter = FORMATTERS.find(
+    (f) => f.shortcut && f.shortcut.key === e.key.toLowerCase() && !!f.shortcut.shift === e.shiftKey,
+  );
+  if (!formatter) return;
+  e.preventDefault(); // stop the browser's own Ctrl+B / Ctrl+K
+  applyFormat(e.currentTarget, formatter);
+}
 
 // Put the edit into the textarea the way typing would, so Ctrl+Z can undo it
 export function applyFormat(textarea: HTMLTextAreaElement, formatter: Formatter) {

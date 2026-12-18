@@ -5,3 +5,4 @@ dist
 # .env dùng để lưu trữ các thông tin cá nhân như api keys, login credentials
 measure-*.png
 CLAUDE.md
+apps/api/uploads

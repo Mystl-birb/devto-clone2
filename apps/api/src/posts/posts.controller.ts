@@ -107,6 +107,7 @@ export class PostsController {
           readingTime: readingTime(body.bodyMarkdown),
           authorId: user.id,
           published: body.published, // Save Draft sends false
+          coverImageUrl: body.coverImageUrl,
         },
       });
       return { status: 201, body: { username: user.username, slug: post.slug } };
@@ -144,6 +145,7 @@ export class PostsController {
           bodyMarkdown: post.bodyMarkdown ?? '', // ?? = "if null, use this" (imported posts have no Markdown)
           tags: post.tags,
           published: post.published,
+          coverImageUrl: post.coverImageUrl,
         },
       };
     });
@@ -170,6 +172,7 @@ export class PostsController {
           tags: [...new Set(body.tags)],
           readingTime: readingTime(body.bodyMarkdown),
           published: body.published,
+          coverImageUrl: body.coverImageUrl, // null = the author removed it
           // a draft going live counts as posted *now* (dev.to sets its published date at that moment)
           ...(body.published && !post.published ? { createdAt: new Date() } : {}),
         },

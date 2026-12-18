@@ -41,7 +41,7 @@ export function useReactions(postId: string, loggedIn: boolean) {
       if (res.status !== 200) throw new Error('Could not save your reaction');
       return res.body;
     },
-    // "optimistic update": change the screen NOW, before the server answers
+    // "optimistic update": change the screen now, before the server answers
     onMutate: async (category) => {
       await queryClient.cancelQueries({ queryKey }); // a reload still on its way would overwrite our change
       const before = queryClient.getQueryData<Reactions>(queryKey);

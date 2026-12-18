@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { PostsController } from './posts/posts.controller';
 import { ImportModule } from './import/import.module';
 import { ReactionsController } from './reactions/reactions.controller';
+import { UploadsController } from './uploads/uploads.controller';
 
 @Module({
   imports: [
@@ -17,6 +18,6 @@ import { ReactionsController } from './reactions/reactions.controller';
     AuthModule,
     ImportModule, // the hourly dev.to import
   ],
-    controllers: [HealthController, UsersController, PostsController, ReactionsController],
+    controllers: [HealthController, UsersController, PostsController, ReactionsController, UploadsController],
 })
 export class AppModule {}

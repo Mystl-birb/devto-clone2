@@ -56,12 +56,23 @@ export const PostLinkSchema = z.object({
   username: z.string(),
 });
 export type PostLink = z.infer<typeof PostLinkSchema>;
+// dev.to's image limit (validateFileInputs.js: MAX_FILE_SIZE_MB.image = 25). The API and the editor both use it.
+export const MAX_IMAGE_MB = 25;
+
+// A cover is one of OUR uploads ("/api/uploads/<random name>.png") or a full https:// link
+// (imported dev.to posts have those). Nothing else: no "javascript:...", no plain http.
+export const CoverImageUrlSchema = z
+  .string()
+  .max(2000)
+  .regex(/^(\/api\/uploads\/[\w-]+\.(png|jpg|gif|webp)|https:\/\/\S+)$/);
+
 // What the editor sends when you press Publish
 export const PostInputSchema = z.object({
   title: z.string().trim().min(1).max(128), // trim first, so "   " counts as empty
   bodyMarkdown: z.string().max(100_000),
   tags: z.array(z.string().regex(/^[a-z0-9]+$/)).max(4), // dev.to: max 4, lowercase letters/digits only
   published: z.boolean(), // Publish = true, Save Draft = false
+  coverImageUrl: CoverImageUrlSchema.nullable(), // null = no cover
 });
 
 // What the editor needs to open an existing post (the author's own Markdown, not the HTML)
@@ -71,6 +82,7 @@ export const PostSourceSchema = z.object({
   bodyMarkdown: z.string(),
   tags: z.array(z.string()),
   published: z.boolean(),
+  coverImageUrl: z.string().nullable(),
 });
 export type PostSource = z.infer<typeof PostSourceSchema>;
 export type PostInput = z.infer<typeof PostInputSchema>;
@@ -194,6 +206,23 @@ export const contract = c.router(
           401: z.object({ message: z.string() }),
           403: z.object({ message: z.string() }),
           404: z.object({ message: z.string() }),
+        },
+      },
+    },
+        images: {
+      // dev.to's POST /image_uploads. The body is a form with a file in it, not JSON:
+      // ts-rest turns { image: file } into FormData for us.
+      upload: {
+        method: 'POST',
+        path: '/image_uploads',
+        contentType: 'multipart/form-data',
+        body: c.type<{ image: Blob }>(), // c.type = "trust me, this is the shape" (zod can't check a file)
+        responses: {
+          200: z.object({ links: z.array(z.string()) }), // [the new image's URL]
+          401: z.object({ error: z.string() }),
+          403: z.object({ error: z.string() }),
+          413: z.object({ message: z.string() }), // bigger than 25 MB (Nest's own error answer)
+          422: z.object({ error: z.string() }), // not an image we accept
         },
       },
     },

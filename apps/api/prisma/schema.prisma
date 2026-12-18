@@ -30,6 +30,7 @@ model User {
   posts     Post[]                          // one user has many posts
   reactions Reaction[]                      // everything this user reacted to / saved
   comments  Comment[]                       // everything this user commented
+  commentReactions CommentReaction[]        // the comments this user liked
 }
 model Post {
   id            String   @id @default(cuid())
@@ -94,6 +95,9 @@ model Comment {
   bodyHtml     String                         // the comment as HTML (cleaned by the API when it is served)
   bodyMarkdown String?                        // what the author typed (null for imported comments: we only have their HTML)
   createdAt    DateTime  @default(now())
+  editedAt     DateTime?                      // set when the author edits it: "Edited on Dec 18"
+  likesCount   Int       @default(0)          // Forem public_reactions_count: saved, not counted on every page view
+  reactions    CommentReaction[]              // who liked it
   post         Post      @relation(fields: [postId], references: [id], onDelete: Cascade)   // post deleted -> its comments too
   postId       String
   deleted      Boolean   @default(false)      // dev.to "[deleted]": shown as "Comment deleted", its replies stay
@@ -104,4 +108,18 @@ model Comment {
   replies      Comment[] @relation("Replies")  // the other side of "parent": the answers to this comment
 
   @@index([postId])                           // makes "all comments of this post" fast
+}
+
+// A like on a comment (dev.to comments only have "like"). Forem keeps these in the same reactions table as posts
+// (reactable_type = "Comment"); we use our own table so Reaction.postId can stay required.
+model CommentReaction {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)       // user deleted -> their likes too
+  userId    String
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade) // comment deleted -> its likes too
+  commentId String
+
+  @@unique([userId, commentId])   // one like per person per comment: clicking again removes it
+  @@index([commentId])
 }

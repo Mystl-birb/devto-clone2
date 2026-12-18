@@ -6,11 +6,15 @@ import { getMe, serverApi } from '../../../../lib/api';
 import { ArticleActions } from './ArticleActions';
 import { ReactionsEngagement } from './ReactionsEngagement';
 import { Comments } from './Comments';
+import { CommentSortSchema } from '@devto/contract';
 
 export const dynamic = 'force-dynamic'; // render on every request
 
 // What Next gives this page: the two [bracket] parts of the URL
-type Props = { params: Promise<{ username: string; slug: string }> };
+type Props = {
+  params: Promise<{ username: string; slug: string }>;
+  searchParams: Promise<{ comments_sort?: string }>; // the ?comments_sort= part of the URL
+};
 
 // cache() = ask the API once per request, even though the title AND the page both need the post
 const getPost = cache(async (username: string, slug: string) => {
@@ -51,8 +55,11 @@ function processedDescription(bodyHtml: string, authorName: string) {
   return (text.slice(0, stop) + '...').replace(/\n/g, ' ').trim();
 }
 
-export default async function PostPage({ params }: Props) {
+export default async function PostPage({ params, searchParams }: Props) {
   const { username, slug } = await params;
+    // Forem fetch_sort_order: a valid ?comments_sort= value, anything else = "top"
+  const parsedSort = CommentSortSchema.safeParse((await searchParams).comments_sort);
+  const sort = parsedSort.success ? parsedSort.data : 'top';
     // both at once: the post, and who is looking at it
   const [post, me] = await Promise.all([getPost(username, slug), getMe()]);
   if (!post) notFound(); // shows the 404 page and stops here
@@ -175,6 +182,7 @@ export default async function PostPage({ params }: Props) {
               postAuthor={post.author.username}
               myAvatarUrl={me?.avatarUrl ?? null}
               loggedIn={!!me}
+              myUsername={me?.username ?? null}
             />
           )}
         </article>

@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import type { Comment } from '@devto/contract';
 import { usePostComment, usePreview } from './useComments';
 import { cls } from './useReactions';
+import { MarkdownToolbar } from '../../../new/MarkdownToolbar';
+import { handleFormatShortcut } from '../../../new/formatters';
+import { EmojiButton } from '../../../new/EmojiButton';
 
 // dev.to's comment box (Forem comments/_form.html.erb + commentsPage.js). One component, two uses:
 // the big box above the comments (parentId null, with your picture) and a reply box under a comment.
@@ -83,16 +86,30 @@ export function CommentForm({ postId, parentId, avatarUrl, loggedIn, onPosted, o
       )}
       <div className="comment-form__inner">
         <div className="comment-form__field">
+          {/* dev.to's enhanced comment box wraps the textarea in a div (Forem CommentTextArea), so it is no
+              longer a flex item: once initiated it is inline-block, with a small gap under it (see globals.css) */}
+          <div className="comment-textarea-wrap">
           <textarea
             ref={textareaRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onFocus={onFocus}
+            onKeyDown={handleFormatShortcut}
             placeholder={isReply ? 'Reply...' : 'Add to the discussion'}
             aria-label={isReply ? 'Reply to a comment...' : 'Add a comment to the discussion'}
             required
             className="crayons-textfield comment-textarea crayons-textfield--ghost"
           />
+          </div>
+          {/* Forem adds the Markdown toolbar when you first click into the box (initializeEnhancedCommentTextArea) */}
+            {initiated && (
+            <MarkdownToolbar
+              textareaRef={textareaRef}
+              onError={(m) => window.alert(m)}
+              variant="comment"
+              extraButtons={<EmojiButton textareaRef={textareaRef} />}
+            />
+          )}
         </div>
 
         {/* the preview takes the textarea's place (CSS: .preview-open). HTML from our API's cleaner = safe */}

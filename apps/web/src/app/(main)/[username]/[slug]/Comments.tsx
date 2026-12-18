@@ -2,17 +2,18 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Comment } from '@devto/contract';
+import type { Comment, CommentSort } from '@devto/contract';
 import { CommentForm } from './CommentForm';
 import { useCommentsCount } from './useComments';
+import { CommentMenu } from './CommentMenu';
+import { CommentLike } from './CommentLike';
+import { CommentsSort, SORT_OPTIONS } from './CommentsSort';
 
 // dev.to's comment section (Forem: articles/_full_comment_area, comments/_comment, _comment_header, _comment_footer).
 // A client component since 15b: it remembers the comments you just wrote (useState) and shows them without a
 // reload, like Forem's commentsPage.js. Collapsing still uses the browser's own <details>.
 
-// dev.to's comment section (Forem: articles/_full_comment_area, comments/_comment, _comment_header, _comment_footer).
-// A server component: no 'use client', it's plain HTML. Collapsing uses the browser's own <details>, no JavaScript.
-// Writing comments, Like, Reply and the "..." menu come in the next lessons: those buttons do nothing yet.
+
 
 const COLLAPSE_ICON = (
   <svg className="crayons-icon expanded" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
@@ -24,11 +25,7 @@ const EXPAND_ICON = (
     <path d="M12 18l-4-3.771 1-.943 3 2.829 3-2.829 1 .943L12 18zm0-10.115l-3 2.829-1-.943L12 6l4 3.771-1 .942-3-2.828z" />
   </svg>
 );
-const MORE_ICON = (
-  <svg className="crayons-icon pointer-events-none" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-    <path fillRule="evenodd" clipRule="evenodd" d="M8.25 12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5.25 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm3.75 1.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" />
-  </svg>
-);
+
 const HEART_ICON = (
   <svg className="crayons-icon reaction-icon not-reacted" xmlns="http://www.w3.org/2000/svg" width="24" height="24" aria-hidden="true">
     <path d="M18.884 12.595l.01.011L12 19.5l-6.894-6.894.01-.01A4.875 4.875 0 0112 5.73a4.875 4.875 0 016.884 6.865zM6.431 7.037a3.375 3.375 0 000 4.773L12 17.38l5.569-5.569a3.375 3.375 0 10-4.773-4.773L9.613 10.22l-1.06-1.062 2.371-2.372a3.375 3.375 0 00-4.492.25v.001z" />
@@ -53,7 +50,7 @@ const MEDAL_ICON = (
 // dev.to's pictures: Sloan for deleted comments, the grey default avatar in the comment box when logged out
 const SLOAN =
   'https://media2.dev.to/dynamic/image/width=32,height=32,fit=scale-down,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.amazonaws.com%2Fi%2Fy5767q6brm62skiyywvc.png';
-const DEFAULT_AVATAR =
+export const DEFAULT_AVATAR =
   'https://media2.dev.to/dynamic/image/width=256,height=,fit=scale-down,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.amazonaws.com%2Fuploads%2Farticles%2F8j7kvp660rqzt99zui8e.png';
 
 // The flat list (already in display order) -> a tree. Each reply goes under its parent, keeping the order.
@@ -82,7 +79,7 @@ function commentDate(iso: string) {
 
 const cls = (...names: (string | false)[]) => names.filter(Boolean).join(' ');
 
-type Ctx = { postId: string; postUrl: string; postAuthor: string; loggedIn: boolean };
+type Ctx = { postId: string; postUrl: string; postAuthor: string; loggedIn: boolean; myUsername: string | null };
 
 function CommentNode({ node, depth, ctx }: { node: Node; depth: number; ctx: Ctx }) {
   const { comment } = node;
@@ -145,15 +142,22 @@ function CommentNode({ node, depth, ctx }: { node: Node; depth: number; ctx: Ctx
                     {author.username === ctx.postAuthor && <span className="crayons-hover-tooltip comment-op comment-op-desktop" data-tooltip="Author">{MEDAL_ICON}</span>}
                   </div>
                   <span className="comment-dot" role="presentation">•</span>
-                  <a href={link} className="comment-date crayons-link crayons-link--secondary">
+                    <a href={link} className="comment-date crayons-link crayons-link--secondary">
                     <time dateTime={comment.createdAt}>{commentDate(comment.createdAt)}</time>
+                    {/* Forem comments/_comment_date.erb: "• Edited on <date>" once the author edited it */}
+                    {comment.editedAt && (
+                      <>
+                        {' '}• Edited on <time dateTime={comment.editedAt}>{commentDate(comment.editedAt)}</time>
+                      </>
+                    )}
                   </a>
-                  <div className="comment__dropdown">
-                    {/* placeholder: the menu (Copy link, Report abuse) comes in a later lesson */}
-                    <button type="button" aria-label="Toggle dropdown menu" className="comment__dropdown-trigger crayons-btn crayons-btn--s crayons-btn--ghost crayons-btn--icon">
-                      {MORE_ICON}
-                    </button>
-                  </div>
+                    <CommentMenu
+                    id={comment.id}
+                    url={link}
+                    path={`/${author.username}/comment/${comment.code}`}
+                    authorName={author.name}
+                    mine={author.username === ctx.myUsername}
+                  />
                 </div>
                 {/* bodyHtml was cleaned by the API (clean-html.ts), so it is safe to insert */}
                 <div className="comment__body text-styles text-styles--secondary body" dangerouslySetInnerHTML={{ __html: comment.bodyHtml }} />
@@ -163,11 +167,8 @@ function CommentNode({ node, depth, ctx }: { node: Node; depth: number; ctx: Ctx
 
           {author && (
             <footer className="comment__footer">
-              {/* imported comments have no like count: dev.to shows just the heart when there are 0 likes */}
-              <button type="button" aria-label="like" className="crayons-tooltip__activator crayons-btn crayons-btn--ghost crayons-btn--icon crayons-btn--s comment-footer-btn">
-                {HEART_ICON}
-                <span className="crayons-tooltip__content">Like</span>
-              </button>
+            <CommentLike id={comment.id} likesCount={comment.likesCount} liked={comment.liked} loggedIn={ctx.loggedIn} />
+              
               {/* Forem: Reply on the first 2 levels, or on a comment without replies; else "Thread" */}
               {depth < 2 || replies.length === 0 ? (
                 <button type="button" onClick={openReply} className="crayons-btn crayons-btn--ghost crayons-btn--s crayons-btn--icon-left comment-footer-btn">
@@ -232,19 +233,27 @@ type Props = {
   postAuthor: string; // username: their comments get the "Author" medal
   myAvatarUrl: string | null; // the comment box's picture (null = logged out)
   loggedIn: boolean;
+  sort: CommentSort; // the order the server used (?comments_sort=)
+myUsername: string | null; // who is looking: their own comments get Edit + Delete in the "..." menu
 };
 
-export function Comments({ postId, comments, commentsCount, limit, postUrl, postAuthor, myAvatarUrl, loggedIn }: Props) {
+export function Comments({ postId, comments, commentsCount, limit, postUrl, postAuthor, myAvatarUrl, loggedIn, myUsername }: Props) {
   const tree = buildTree(comments);
   // top-level comments you just wrote: shown first, newest on top (Forem: first child of the list)
   const [posted, setPosted] = useState<Comment[]>([]);
   const count = useCommentsCount(postId, commentsCount); // +1 per comment you write (the left column's too)
-  const ctx = { postId, postUrl, postAuthor, loggedIn };
+  const ctx = { postId, postUrl, postAuthor, loggedIn, myUsername  };
 
   return (
     <section id="comments" className="text-padding comments-section">
       <header className="comments-header">
-        <h2 className="crayons-subtitle-1">Top comments ({count})</h2>
+         <div className="comments-header-title">
+          {/* Forem: "Top comments (N)" / "Latest comments (N)" / "Oldest comments (N)" */}
+          <h2 className="crayons-subtitle-1">
+            {SORT_OPTIONS.find((o) => o.value === sort)!.title} comments ({count})
+          </h2>
+          {loggedIn && <CommentsSort sort={sort} postUrl={postUrl} />}
+        </div>
         {/* placeholder: notifications for new comments */}
         <span className="crayons-btn crayons-btn--outlined">Subscribe</span>
       </header>

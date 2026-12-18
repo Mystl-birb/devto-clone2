@@ -47,3 +47,40 @@ export function usePreview() {
     },
   });
 }
+
+// Save an edited comment (the edit page). Gives back { postPath, code }: where to go afterwards
+export function useUpdateComment(id: string) {
+  return useMutation({
+    mutationFn: async (bodyMarkdown: string) => {
+      const res = await browserApi.comments.update({ params: { id }, body: { bodyMarkdown } });
+      if (res.status === 200) return res.body;
+      const body = res.body as { message?: string } | undefined;
+      throw new Error(body?.message ?? 'Could not save your comment');
+    },
+    onError: (error) => window.alert(error.message),
+  });
+}
+
+// Delete a comment (the delete page). Gives back { postPath }
+export function useDeleteComment(id: string) {
+  return useMutation({
+    mutationFn: async () => {
+      const res = await browserApi.comments.remove({ params: { id } });
+      if (res.status === 200) return res.body;
+      const body = res.body as { message?: string } | undefined;
+      throw new Error(body?.message ?? 'Something went wrong; Comment NOT deleted.'); // Forem's text
+    },
+    onError: (error) => window.alert(error.message),
+  });
+}
+// Like / un-like a comment. The server answers what happened ("create" = now liked) and the new count
+export function useLikeComment(id: string) {
+  return useMutation({
+    mutationFn: async () => {
+      const res = await browserApi.comments.like({ params: { id } });
+      if (res.status === 200) return res.body;
+      const body = res.body as { message?: string } | undefined;
+      throw new Error(body?.message ?? 'Could not like this comment');
+    },
+  });
+}

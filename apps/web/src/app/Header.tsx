@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getMe } from '../lib/api';
 import { LogoutButton } from './LogoutButton';
+import { SearchIcon, AlgoliaIcon } from './headerIcons';
 
 // async = this server component can wait for data before rendering
 export async function Header() {
@@ -21,11 +22,12 @@ export async function Header() {
 
         {/* the wrapper is the positioning box for the icon and the Algolia text */}
         <form className="search-wrap" action="/search">
-          <img className="search-icon" src="/icon-search.svg" alt="" width={24} height={24} />
+          <SearchIcon className="search-icon" />
           <input className="search" name="q" placeholder="Search..." />
           <span className="search-powered">
-            Powered by Algolia
-            <img src="/icon-algolia.svg" alt="" width={16} height={16} />
+            {/* {' '} = the space dev.to has between the text and the logo (JSX drops line-break spaces) */}
+            Powered by Algolia{' '}
+            <AlgoliaIcon className="search-powered-icon" />
           </span>
         </form>
 

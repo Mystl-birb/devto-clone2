@@ -32,6 +32,24 @@ function postedDate(iso: string) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: thisYear ? undefined : 'numeric' });
 }
 
+// Forem's Article#processed_description: the post's text, cut at a word to at most 104 characters
+// (Rails truncate: 101 + "..."). Used as the summary when sharing.
+function processedDescription(bodyHtml: string, authorName: string) {
+  const text = bodyHtml
+    .replace(/<[^>]*>/g, '') // strip the HTML tags, keep the text
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&'); // last, so "&amp;lt;" becomes "&lt;" and not "<"
+  if (!text.trim()) return `A post by ${authorName}`; // Forem's fallback for an empty post
+  if (text.length <= 104) return text.replace(/\n/g, ' ').trim();
+  const space = text.lastIndexOf(' ', 101); // the last space at or before character 101 (room for "...")
+  const stop = space === -1 ? 101 : space; // no space at all: cut mid-word
+  return (text.slice(0, stop) + '...').replace(/\n/g, ' ').trim();
+}
+
 export default async function PostPage({ params }: Props) {
   const { username, slug } = await params;
     // both at once: the post, and who is looking at it
@@ -44,9 +62,22 @@ export default async function PostPage({ params }: Props) {
 
   return (
     <div className="article-layout">
-            {/* left: reactions, comments, save... (phones: a bar stuck to the bottom). Drafts get none, like dev.to */}
+      
+      {/* left: reactions, comments, save... (phones: a bar stuck to the bottom). Drafts get none, like dev.to */}
       <aside className="article-actions" aria-label="Article actions">
-        {post.published && <ArticleActions postId={post.id} commentsCount={post.commentsCount} loggedIn={!!me} />}
+                {post.published && (
+          <ArticleActions
+            postId={post.id}
+            commentsCount={post.commentsCount}
+            loggedIn={!!me}
+            share={{
+              path: postUrl,
+              title: post.title,
+              authorName: post.author.name,
+              description: processedDescription(post.bodyHtml, post.author.name),
+            }}
+          />
+        )}
       </aside>
 
       <div>

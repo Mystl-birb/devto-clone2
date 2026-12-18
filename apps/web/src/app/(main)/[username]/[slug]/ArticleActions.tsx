@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { REACTIONS, cls, useReactions } from './useReactions';
+import { ShareMenu } from './ShareMenu';
 
 // dev.to's icons (copied from its HTML)
 const HEART_PLUS_ICON = (
@@ -32,15 +33,7 @@ const BOOST_ICON = (
     />
   </svg>
 );
-const MORE_ICON = (
-  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" aria-hidden="true">
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M7 12a2 2 0 11-4 0 2 2 0 014 0zm7 0a2 2 0 11-4 0 2 2 0 014 0zm5 2a2 2 0 100-4 2 2 0 000 4z"
-    />
-  </svg>
-);
+
 
 // While the numbers load, dev.to shows a faint grey square where each number goes
 const SKELETON = <span className="reaction-skeleton" />;
@@ -49,10 +42,12 @@ export function ArticleActions({
   postId,
   commentsCount,
   loggedIn,
+  share,
 }: {
   postId: string;
   commentsCount: number;
   loggedIn: boolean;
+  share: React.ComponentProps<typeof ShareMenu>; // what the share menu needs (path, title, ...)
 }) {
   // numbers + react(): shared with the row under the title (see useReactions.ts)
   const { counts, mine, react, popped, busy } = useReactions(postId, loggedIn);
@@ -198,12 +193,8 @@ export function ArticleActions({
           <span className="crayons-tooltip__content">Boost</span>
         </button>
 
-        {/* "..." share menu: placeholder for now */}
-        <div className="article-more">
-          <button aria-label="Share post options" className="article-more-btn">
-            {MORE_ICON}
-          </button>
-        </div>
+        {/* "...": copy link, share to X / LinkedIn / ..., report */}
+        <ShareMenu {...share} />
       </div>
     </div>
   );

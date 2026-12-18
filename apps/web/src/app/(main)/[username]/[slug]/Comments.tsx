@@ -237,7 +237,7 @@ type Props = {
 myUsername: string | null; // who is looking: their own comments get Edit + Delete in the "..." menu
 };
 
-export function Comments({ postId, comments, commentsCount, limit, postUrl, postAuthor, myAvatarUrl, loggedIn, myUsername }: Props) {
+export function Comments({ postId, comments, commentsCount, limit, postUrl, postAuthor, myAvatarUrl, loggedIn, myUsername, sort }: Props) {
   const tree = buildTree(comments);
   // top-level comments you just wrote: shown first, newest on top (Forem: first child of the list)
   const [posted, setPosted] = useState<Comment[]>([]);

@@ -69,7 +69,7 @@ export default async function PostPage({ params, searchParams }: Props) {
   // Forem (StoriesController): 10 top-level comments when logged out, 30 logged in (50 on #discuss posts)
   const commentLimit = !me ? 10 : post.tags.includes('discuss') ? 50 : 30;
   const api = await serverApi();
-  const commentsRes = await api.comments.list({ query: { postId: post.id, limit: commentLimit } });
+  const commentsRes = await api.comments.list({ query: { postId: post.id, limit: commentLimit, sort } });
   const comments = commentsRes.status === 200 ? commentsRes.body.comments : [];
   const isAuthor = me?.username === post.author.username; // ?. = "if me is null, the answer is undefined"
 
@@ -183,6 +183,7 @@ export default async function PostPage({ params, searchParams }: Props) {
               myAvatarUrl={me?.avatarUrl ?? null}
               loggedIn={!!me}
               myUsername={me?.username ?? null}
+              sort={sort}
             />
           )}
         </article>

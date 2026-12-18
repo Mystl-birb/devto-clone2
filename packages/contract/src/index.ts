@@ -114,6 +114,9 @@ export const CommentSchema = z.object({
   deleted: z.boolean(), // true = dev.to's "Comment deleted" box (no author, no text), its replies still show
   bodyHtml: z.string(),
   createdAt: z.string(), // ISO date text
+  editedAt: z.string().nullable(), // ISO date of the last edit (null = never edited)
+  likesCount: z.number(), // how many people liked it
+  liked: z.boolean(), // did YOU like it? (false when logged out)
   author: z
     .object({
       username: z.string(),
@@ -123,6 +126,17 @@ export const CommentSchema = z.object({
     .nullable(), // null for a deleted comment
 });
 export type Comment = z.infer<typeof CommentSchema>;
+// Forem's comment orders (Comment::VALID_SORT_OPTIONS), in the URL as ?comments_sort=
+export const CommentSortSchema = z.enum(['top', 'latest', 'oldest']);
+export type CommentSort = z.infer<typeof CommentSortSchema>;
+// What the edit and delete pages need: the Markdown to put back in the box, and where the comment lives
+export const CommentSourceSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  bodyMarkdown: z.string(),
+  bodyHtml: z.string(), // the delete page shows its text
+  postPath: z.string(), // "/username/post-slug": where Dismiss/Submit/Delete go back to
+});
 
 const c = initContract();
 
@@ -307,6 +321,7 @@ export const contract = c.router(
         query: z.object({
           postId: z.string(),
           limit: z.coerce.number().int().min(1).max(100).default(30), // Forem: 10 logged out, 30 logged in
+          sort: CommentSortSchema.default('top'), // Forem: anything else = top
         }),
         responses: {
           200: z.object({ comments: z.array(CommentSchema) }),
@@ -328,6 +343,54 @@ export const contract = c.router(
           403: z.object({ message: z.string() }),
           404: z.object({ message: z.string() }),
           422: z.object({ message: z.string() }), // 422 = "I understood you, but no" (e.g. a duplicate)
+        },
+      },
+            // GET /api/comments/:username/:code/source: your own comment, for the edit and delete pages
+      source: {
+        method: 'GET',
+        path: '/comments/:username/:code/source',
+        responses: {
+          200: CommentSourceSchema,
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+      // PATCH /api/comments/:id { bodyMarkdown }: save an edit (PATCH = change part of something)
+      update: {
+        method: 'PATCH',
+        path: '/comments/:id',
+        body: z.object({ bodyMarkdown: z.string().min(1).max(25_000) }),
+        responses: {
+          200: z.object({ postPath: z.string(), code: z.string() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+          422: z.object({ message: z.string() }),
+        },
+      },
+      // DELETE /api/comments/:id: no replies -> really deleted; with replies -> "Comment deleted"
+      remove: {
+        method: 'DELETE',
+        path: '/comments/:id',
+        body: c.noBody(), // a DELETE sends nothing, the URL says it all
+        responses: {
+          200: z.object({ postPath: z.string() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+            // POST /api/comments/:id/like: like it, or un-like if you already did (Forem's POST /reactions toggles too)
+      like: {
+        method: 'POST',
+        path: '/comments/:id/like',
+        body: c.noBody(),
+        responses: {
+          200: z.object({ result: z.enum(['create', 'destroy']), likesCount: z.number() }), // create = now liked
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
         },
       },
     },

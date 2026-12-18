@@ -29,6 +29,7 @@ model User {
   createdAt DateTime @default(now())
   posts     Post[]                          // one user has many posts
   reactions Reaction[]                      // everything this user reacted to / saved
+  comments  Comment[]                       // everything this user commented
 }
 model Post {
   id            String   @id @default(cuid())
@@ -49,6 +50,7 @@ model Post {
   author        User     @relation(fields: [authorId], references: [id])
   authorId      String                        // the foreign key: which user wrote it
   reactions     Reaction[]
+  comments  Comment[]                       // everything this user commented
 
   @@index([createdAt])                        // makes "newest first" fast
   @@index([reactionsCount])                   // makes "Top" (most reactions first) fast
@@ -82,4 +84,24 @@ model Reaction {
 
   @@unique([userId, postId, category])        // each kind at most once per person per post: clicking again removes it
   @@index([postId])                           // makes "all reactions of this post" fast
+}
+
+// A comment on a post. A reply points at the comment it answers (parentId), so comments form a tree:
+// parentId = null -> a top-level comment, otherwise a reply. (Forem uses the "ancestry" gem for the same idea.)
+model Comment {
+  id           String    @id @default(cuid())
+  devtoIdCode  String?   @unique              // dev.to's id_code, e.g. "3pl99" (imported comments only): re-imports update instead of duplicate
+  bodyHtml     String                         // the comment as HTML (cleaned by the API when it is served)
+  bodyMarkdown String?                        // what the author typed (null for imported comments: we only have their HTML)
+  createdAt    DateTime  @default(now())
+  post         Post      @relation(fields: [postId], references: [id], onDelete: Cascade)   // post deleted -> its comments too
+  postId       String
+  deleted      Boolean   @default(false)      // dev.to "[deleted]": shown as "Comment deleted", its replies stay
+  author       User?     @relation(fields: [authorId], references: [id], onDelete: Cascade) // user deleted -> their comments too
+  authorId     String?                        // null for a deleted comment (dev.to doesn't say who wrote it)
+  parent       Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade) // comment deleted -> its replies too
+  parentId     String?
+  replies      Comment[] @relation("Replies")  // the other side of "parent": the answers to this comment
+
+  @@index([postId])                           // makes "all comments of this post" fast
 }

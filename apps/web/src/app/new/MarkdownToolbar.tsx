@@ -1,8 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { FORMATTERS, applyFormat, type Formatter } from './formatters';
+import { FORMATTERS, applyFormat, replaceRange, type Formatter } from './formatters';
 import { useIsMac, useMediaQuery } from './useMediaQuery';
+import { checkImage, useImageUpload } from './useImageUpload';
+import { Spinner } from './Spinner';
+
+// dev.to puts this in the text while the image uploads, then swaps it for the real Markdown
+const UPLOADING = '![Uploading image](...)';
+
+// dev.to's "cancel" icon (x.svg): shown instead of the spinner when you hover it
+const CANCEL_ICON = 'M12 10.586l4.95-4.95 1.414 1.414-4.95 4.95 4.95 4.95-1.414 1.414-4.95-4.95-4.95 4.95-1.414-1.414 4.95-4.95-4.95-4.95L7.05 5.636l4.95 4.95z';
 
 // dev.to's "More options" icon (three dots)
 const MORE_ICON = 'M12 17a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm0-7a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm2-5a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z';
@@ -31,9 +39,12 @@ function Icon({ paths }: { paths: string[] }) {
   );
 }
 
-type Props = { textareaRef: React.RefObject<HTMLTextAreaElement | null> };
+type Props = {
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  onError: (message: string) => void; // shows dev.to's snackbar (bottom-left message)
+};
 
-export function MarkdownToolbar({ textareaRef }: Props) {
+export function MarkdownToolbar({ textareaRef, onError }: Props) {
   // dev.to: 5 buttons on phones, 7 from 768px, 10 from 1280px; the rest go in the menu
   const small = useMediaQuery('(max-width: 767px)');
   const large = useMediaQuery('(min-width: 768px) and (max-width: 1279px)');
@@ -63,6 +74,65 @@ export function MarkdownToolbar({ textareaRef }: Props) {
       document.removeEventListener('keyup', onKey);
     };
   }, [menuOpen]);
+
+    // ----- Upload image -----
+  const upload = useImageUpload();
+  const fileRef = useRef<HTMLInputElement>(null); // the hidden <input type="file">
+  const cursorRef = useRef({ start: 0, end: 0 }); // where the cursor was when you clicked the button
+  const abortRef = useRef<AbortController | null>(null); // to cancel the upload
+
+  // 1. Click the image button: remember the cursor, then open the file window
+  function pickImage() {
+    const textarea = textareaRef.current;
+    if (textarea) cursorRef.current = { start: textarea.selectionStart, end: textarea.selectionEnd };
+    fileRef.current?.click();
+  }
+
+  // 2. A file was chosen: put the placeholder at the cursor, then upload
+  function onFileChosen(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // so picking the same file again still counts as a change
+    const textarea = textareaRef.current;
+    if (!file || !textarea) return;
+    const problem = checkImage(file);
+    if (problem) return onError(problem);
+
+    const { start, end } = cursorRef.current;
+    const text = `\n${UPLOADING}`; // replaces any selected text, like dev.to
+    replaceRange(textarea, { start, end, text, cursorStart: start + text.length, cursorEnd: start + text.length });
+    textarea.focus({ preventScroll: true });
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    upload.mutate(
+      { file, signal: controller.signal },
+      {
+        onSuccess: (url) => finish(`![Image description](${url})`),
+        onError: (err) => {
+          finish(''); // take the placeholder out again
+          if (!controller.signal.aborted) onError(err.message); // you cancelled = not an error
+        },
+      },
+    );
+  }
+
+  // 3. Swap the placeholder for the result, wherever it is now (you may have kept typing)
+  function finish(markdown: string) {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const at = textarea.value.indexOf(UPLOADING);
+    if (at === -1) return; // you deleted the placeholder: nothing to do
+    const { selectionStart, selectionEnd } = textarea;
+    // text before your cursor got longer/shorter -> move the cursor by the same amount (dev.to does this too)
+    const shift = at < selectionStart ? markdown.length - UPLOADING.length : 0;
+    replaceRange(textarea, {
+      start: at,
+      end: at + UPLOADING.length,
+      text: markdown,
+      cursorStart: selectionStart + shift,
+      cursorEnd: selectionEnd + shift,
+    });
+  }
 
   function run(formatter: Formatter) {
     setMenuOpen(false);
@@ -109,15 +179,40 @@ export function MarkdownToolbar({ textareaRef }: Props) {
     <div className="editor-toolbar" role="toolbar" aria-label="Markdown formatting toolbar">
       {shown.map((f) => button(f))}
       
-      {/* placeholders: look like dev.to's, do nothing (no image uploads / agent sessions in our clone) */}
-      <button type="button" className="toolbar-btn" aria-label="Upload image">
-        <Icon paths={[IMAGE_ICON]} />
-        {!small && (
-          <span className="toolbar-tip" aria-hidden="true">
-            Upload image
+            {/* screen-reader-only: invisible, but still a real file input that .click() can open */}
+      <input
+        ref={fileRef}
+        type="file"
+        tabIndex={-1}
+        aria-label="Upload image"
+        className="screen-reader-only"
+        accept="image/*"
+        onChange={onFileChosen}
+      />
+      {upload.isPending ? (
+        // while uploading, the same spot becomes "Cancel upload": a spinner that turns into a red X on hover
+        <button type="button" className="toolbar-btn" aria-label="Cancel image upload" onClick={() => abortRef.current?.abort()}>
+          <span className="spinner-or-cancel">
+            <Spinner />
+            <svg className="cancel" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <path d={CANCEL_ICON} />
+            </svg>
           </span>
-        )}
-      </button>
+          <span className="toolbar-tip" aria-hidden="true">
+            Cancel upload
+          </span>
+        </button>
+      ) : (
+        <button type="button" className="toolbar-btn" aria-label="Upload image" onClick={pickImage}>
+          <Icon paths={[IMAGE_ICON]} />
+          {!small && (
+            <span className="toolbar-tip" aria-hidden="true">
+              Upload image
+            </span>
+          )}
+        </button>
+      )}
+      {/* placeholder: looks like dev.to's, does nothing (no agent sessions in our clone) */}
       {!tiny && agentSession}
 
       <button

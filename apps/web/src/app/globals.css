@@ -3884,6 +3884,93 @@ div.highlight .highlight {
 @media (max-width: 640px) { .editor-cover-btn { width: 100%; font-size: 14px; } }
 @media (max-width: 480px) { .editor-cover-btn { font-size: 12px; } }
 
+/* ===== Image upload (13) — dev.to's ArticleCoverImage / ImageUploader / Snackbar / Spinner ===== */
+.screen-reader-only { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+
+/* the uploaded cover: .crayons-article-form__cover__image */
+.editor-cover-image { width: 250px; height: 105px; border-radius: 6px; object-fit: scale-down; margin-bottom: 8px; }
+@media (min-width: 640px) { .editor-cover-image { margin-bottom: 0; margin-right: 16px; } }
+
+/* "Upload Cover Image" / "Change" is a <label>; its tooltip = .crayons-tooltip__content, style="min-width:190px" */
+.editor-cover-tip { min-width: 190px; }
+.editor-cover-label:hover .editor-cover-tip { opacity: 1; transition-delay: 0s; transform: translate(-50%, 4px); }
+
+/* "Remove": .crayons-btn.crayons-btn--ghost-danger.whitespace-nowrap, style="min-height:2.5rem; display:inline-flex; align-items:center" */
+.editor-cover-remove {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 7px 15px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(220, 38, 38);                     /* --accent-danger */
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.editor-cover-remove:hover { background: rgba(0, 0, 0, 0.035); color: rgb(185, 28, 28); }   /* --accent-danger-darker */
+@media (max-width: 640px) { .editor-cover-remove { width: 100%; font-size: 14px; } }
+@media (max-width: 480px) { .editor-cover-remove { font-size: 12px; } }
+
+/* "<Spinner /> Uploading...": span.lh-base.pl-1.border-0.py-2.inline-block */
+.editor-cover-uploading { display: inline-block; padding: 8px 0 8px 4px; line-height: 1.5; }
+
+/* upload errors under the cover buttons */
+.articleform__uploaderror { color: rgb(214, 0, 0); font-size: 0.8em; }
+
+/* the spinner: svg.crayons-icon.crayons-spinner */
+.crayons-spinner {
+  vertical-align: bottom;                      /* .crayons-icon */
+  color: rgb(79, 70, 229);                     /* --accent-brand */
+  animation: 1s linear infinite crayons-spinner;
+}
+@keyframes crayons-spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+/* toolbar while uploading: the spinner turns into a red X when you hover/focus the button */
+.editor-toolbar .toolbar-btn .spinner-or-cancel .cancel { display: none; }
+.editor-toolbar .toolbar-btn:hover .spinner-or-cancel .cancel,
+.editor-toolbar .toolbar-btn:focus .spinner-or-cancel .cancel { display: block; color: rgb(220, 38, 38); }
+.editor-toolbar .toolbar-btn:hover .spinner-or-cancel svg:not(.cancel),
+.editor-toolbar .toolbar-btn:focus .spinner-or-cancel svg:not(.cancel) { display: none; }
+
+/* snackbar: the message box at the bottom-left (bottom, full width, on phones) */
+.crayons-snackbar { position: fixed; z-index: 500; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 8px; }
+@media (min-width: 640px) {
+  .crayons-snackbar { max-width: 480px; width: auto; left: 24px; right: auto; bottom: 24px; justify-items: flex-start; }
+}
+.crayons-snackbar__item {                       /* + .flex */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  border-radius: 6px;
+  background: rgb(55, 53, 47);                 /* --snackbar-bg */
+  color: #fff;
+  box-shadow: rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+}
+.crayons-snackbar__body { padding: 0 8px; }
+.crayons-snackbar__actions { flex-shrink: 0; padding-left: 8px; }
+/* "Dismiss": .crayons-btn.crayons-btn--ghost-success.crayons-btn--inverted */
+.snackbar-btn {
+  padding: 7px 15px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(5, 150, 105);                     /* --accent-success */
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.snackbar-btn:hover { background: rgba(255, 255, 255, 0.15); color: rgb(4, 120, 87); }   /* --accent-success-darker */
+
 /* footer: AI Disclosure / Advanced Options = .c-btn with an icon (.c-btn--icon-left) */
 .editor-btn-ghost { background: transparent; color: rgb(75, 73, 67); }
 .editor-btn-ghost:hover { background: rgba(64, 78, 211, 0.1); color: rgb(51, 62, 169); }

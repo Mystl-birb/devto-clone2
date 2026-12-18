@@ -243,3 +243,13 @@ export function applyFormat(textarea: HTMLTextAreaElement, formatter: Formatter)
   }
   textarea.setSelectionRange(edit.cursorStart, edit.cursorEnd);
 }
+
+
+// Change the text WITHOUT the user typing (an image upload starting or finishing).
+// Unlike applyFormat: no focus() (you may be typing in the title meanwhile) and no undo entry.
+// The "input" event makes React's onChange run, so our `body` state updates too.
+export function replaceRange(textarea: HTMLTextAreaElement, edit: Edit) {
+  textarea.setRangeText(edit.text, edit.start, edit.end);
+  textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  textarea.setSelectionRange(edit.cursorStart, edit.cursorEnd);
+}

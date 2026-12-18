@@ -9,6 +9,8 @@ import { browserApi } from '../../lib/browserApi';
 import { MarkdownToolbar } from './MarkdownToolbar';
 import { FORMATTERS, applyFormat } from './formatters';
 import { useMediaQuery } from './useMediaQuery';
+import { CoverImage } from './CoverImage';
+import { Snackbar, useSnackbar } from './Snackbar';
 
 // dev.to's footer icons (Forem: robot.svg, cog.svg)
 const ROBOT_ICON = 'M12 2a2 2 0 100 4 2 2 0 000-4zm-1 3.5h2v3.5h-2V5.5zM6 9h12a3 3 0 013 3v6a3 3 0 01-3 3H6a3 3 0 01-3-3v-6a3 3 0 013-3zm0 2a1 1 0 00-1 1v6a1 1 0 001 1h12a1 1 0 001-1v-6a1 1 0 00-1-1H6zm2.5 2.25a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5zm7 0a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5z';
@@ -37,11 +39,18 @@ export function Editor({ initial }: { initial?: PostSource }) {
   const router = useRouter();
   const queryClient = useQueryClient();
     // the last saved version (for /new: empty). The form starts from it, and "Revert" goes back to it.
-  const saved = { title: initial?.title ?? '', tags: initial?.tags.join(', ') ?? '', body: initial?.bodyMarkdown ?? '' };
+    const saved = {
+    title: initial?.title ?? '',
+    tags: initial?.tags.join(', ') ?? '',
+    body: initial?.bodyMarkdown ?? '',
+    cover: initial?.coverImageUrl ?? null,
+  };
   const [title, setTitle] = useState(saved.title);
   const [tags, setTags] = useState(saved.tags);
   const [body, setBody] = useState(saved.body);
-  const edited = title !== saved.title || tags !== saved.tags || body !== saved.body; // computed, not stored
+  const [cover, setCover] = useState<string | null>(saved.cover); // the cover image's URL
+  const edited = title !== saved.title || tags !== saved.tags || body !== saved.body || cover !== saved.cover; // computed, not stored
+  const { snacks, addSnack, removeSnack } = useSnackbar(); // upload error messages
   const [focused, setFocused] = useState<Field | null>(null); // which help box to show
   const [helpTop, setHelpTop] = useState(0); // the help box lines up with that field
   const [mode, setMode] = useState<'edit' | 'preview'>('edit'); // the Edit / Preview tabs
@@ -91,6 +100,7 @@ export function Editor({ initial }: { initial?: PostSource }) {
     setTitle(saved.title);
     setTags(saved.tags);
     setBody(saved.body);
+    setCover(saved.cover);
     setFocused(null);
   }
 
@@ -103,7 +113,7 @@ export function Editor({ initial }: { initial?: PostSource }) {
   // A new post is created (POST); an existing one is updated (PUT).
   const save = useMutation({
     mutationFn: async (published: boolean) => {
-      const input = { title, bodyMarkdown: body, tags: parseTags(tags), published };
+      const input = { title, bodyMarkdown: body, tags: parseTags(tags), published, coverImageUrl: cover };
       if (initial) {
         const res = await browserApi.posts.update({ params: { id: initial.id }, body: input });
         if (res.status === 200) return res.body;
@@ -168,6 +178,11 @@ export function Editor({ initial }: { initial?: PostSource }) {
         <div className="editor-content editor-preview">
           <article className="crayons-article">
             <header className="crayons-article__header">
+                {cover && (
+                <div className="crayons-article__cover">
+                  <img className="crayons-article__cover__image" src={cover} width={1000} alt="Post preview cover" />
+                </div>
+              )}
               <div className="crayons-article__header__meta">
                 <h1 className="article-title">{title}</h1>
                 <div className="article-tags">
@@ -190,20 +205,7 @@ export function Editor({ initial }: { initial?: PostSource }) {
       ) : (
         <div className="editor-content">
             <div className="editor-top">
-            {/* look like dev.to's, but do nothing (I'm not cloning cover images / AI) */}
-            <div className="editor-cover">
-              <div className="editor-cover-buttons">
-                {mobile ? (
-                  <button type="button" className="editor-cover-btn">Add Cover Image</button>
-                ) : (
-                  <>
-                    <button type="button" className="editor-cover-btn">Upload Cover Image</button>
-                    <button type="button" className="editor-cover-btn">🍌 Generate Image</button>
-                  </>
-                )}
-                <button type="button" className="editor-cover-btn">Cover Video Link</button>
-              </div>
-            </div>
+            <CoverImage url={cover} onChange={setCover} mobile={mobile} onInvalid={addSnack} />
             <div className="editor-title-wrap">
               <textarea
                 ref={titleRef}
@@ -230,7 +232,7 @@ export function Editor({ initial }: { initial?: PostSource }) {
 
           <div className="editor-body">
             <div className="editor-toolbar-wrap">
-              <MarkdownToolbar textareaRef={bodyRef} />
+            <MarkdownToolbar textareaRef={bodyRef} onError={addSnack} />
             </div>
             <textarea
               ref={bodyRef}
@@ -295,6 +297,7 @@ export function Editor({ initial }: { initial?: PostSource }) {
         )}
         {save.isError && <p className="editor-error">{save.error.message}</p>}
       </footer>
+      <Snackbar snacks={snacks} onDismiss={removeSnack} />
     </div>
   );
 }

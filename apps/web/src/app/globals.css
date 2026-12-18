@@ -4729,6 +4729,71 @@ div.highlight .highlight {
 .article-more-btn svg { fill: currentColor; vertical-align: bottom; }   /* .crayons-icon */
 .article-more-btn:hover { background: rgba(0, 0, 0, 0.035); color: #090909; }
 
+/* ===== 12b: the "..." share menu (dev.to: .crayons-dropdown + utility classes
+   "left-2 right-2 s:left-auto m:left-100 m:right-auto mb-1 m:mb-0 top-unset bottom-100 m:top-0 m:bottom-unset").
+   Values written out: the var()s in the copied crayons rules only exist inside .crayons-article. ===== */
+/* phones: opens UPWARD from the bottom bar (the fixed bar is its positioning box), 8px from both edges */
+.article-share-dropdown {
+  position: absolute;
+  z-index: 400;                                    /* --z-dropdown */
+  left: 8px;
+  right: 8px;
+  bottom: 100%;
+  min-width: 250px;
+  margin: 4px 0;                                   /* .crayons-dropdown mt-1 + .mb-1 */
+  padding: 8px;
+  border-radius: 8px;                              /* --radius-card */
+  background: #fff;
+  color: rgb(55, 53, 47);                          /* --card-color */
+  box-shadow: rgba(0, 0, 0, 0.04) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 3px 6px, rgba(0, 0, 0, 0.04) 0px 9px 24px;  /* --shadow-1 */
+  font-weight: 400;
+}
+/* 640+: only as wide as its content (max 360), stuck to the right edge */
+@media (min-width: 640px) {
+  .article-share-dropdown { left: auto; width: max-content; max-width: 360px; }
+}
+/* 768+: the "..." wrapper is the positioning box; the menu opens to its RIGHT, top-aligned */
+@media (min-width: 768px) {
+  .article-more { position: relative; }            /* .m:relative */
+  .article-share-dropdown { left: 100%; right: auto; top: 0; bottom: auto; margin-bottom: 0; }
+}
+
+/* one row: dev.to .crayons-link .crayons-link--block (12px padding on phones, 8px from 640) */
+.article-share-link {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;                                     /* .w-100 (the copy button) */
+  padding: 12px;
+  border: 0;
+  border-radius: 6px;                              /* --radius */
+  background: transparent;
+  color: rgb(90, 88, 82);                          /* --link-color */
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (min-width: 640px) {
+  .article-share-link { padding: 8px; }
+}
+.article-share-link:hover {
+  background: rgba(64, 78, 211, 0.1);              /* --link-bg-hover */
+  color: rgb(51, 62, 169);                         /* --link-color-hover */
+}
+.article-share-copy { justify-content: space-between; }
+.article-share-copy span { font-weight: 700; }    /* .fw-bold */
+.article-share-copy-icon { flex-shrink: 0; margin: 0 8px; fill: currentColor; }  /* .crayons-icon.mx-2.shrink-0 */
+
+/* "Copied to Clipboard": .crayons-notice.crayons-notice--success.my-2.p-1 (centered: the wrapper's .align-center) */
+.article-share-copied {
+  margin: 8px 0;
+  padding: 4px;
+  border-radius: Max(0px, Min(0.5rem, calc((100vw - 4px - 100%) * 9999))) / 0.5rem;   /* --radius-auto */
+  background: rgba(5, 150, 105, 0.1);              /* --accent-success-a10 */
+  color: rgb(55, 53, 47);
+}
+
 /* the counts row under the author: dev.to's .multiple_reactions_engagement */
 .multiple_reactions_engagement {
   display: flex;

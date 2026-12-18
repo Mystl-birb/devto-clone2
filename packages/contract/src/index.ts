@@ -31,6 +31,7 @@ export const PostCardSchema = z.object({
   tags: z.array(z.string()),
   coverImageUrl: z.string().nullable(),
   readingTime: z.number(),
+  typeOf: z.enum(['full_post', 'status']), // status = a Quickie post: the card shows its title only
   reactionsCount: z.number(),
   commentsCount: z.number(),
     topReactions: z.array(ReactionCategorySchema), // up to 3 kinds, most used first: the card's little icons
@@ -56,6 +57,15 @@ export const PostLinkSchema = z.object({
   username: z.string(),
 });
 export type PostLink = z.infer<typeof PostLinkSchema>;
+
+// "Active discussions" (logged-in right sidebar): a link + its comment count
+export const DiscussionSchema = PostLinkSchema.extend({ commentsCount: z.number() });
+export type Discussion = z.infer<typeof DiscussionSchema>;
+
+// The home page's "What's on your mind?" box. dev.to: maxlength="256", the text becomes the title.
+export const QuickieInputSchema = z.object({
+  title: z.string().trim().min(1).max(256),
+});
 // dev.to's image limit (validateFileInputs.js: MAX_FILE_SIZE_MB.image = 25). The API and the editor both use it.
 export const MAX_IMAGE_MB = 25;
 
@@ -91,7 +101,9 @@ export type PostInput = z.infer<typeof PostInputSchema>;
 export type Reactions = z.infer<typeof ReactionsSchema>;
 export const FeedSortSchema = z.enum(['relevant', 'latest', 'top']);
 export type FeedSort = z.infer<typeof FeedSortSchema>; // = 'relevant' | 'latest' | 'top'
-
+// "Top" has 4 time ranges, like dev.to's /top/week, /top/month, /top/year, /top/infinity
+export const TopPeriodSchema = z.enum(['week', 'month', 'year', 'infinity']);
+export type TopPeriod = z.infer<typeof TopPeriodSchema>;
 
 
 const c = initContract();
@@ -120,6 +132,7 @@ export const contract = c.router(
                 query: z.object({
           page: z.coerce.number().int().min(1).default(1), // ?page=2 arrives as text; coerce turns it into a number
           sort: FeedSortSchema.default('relevant'), // ?sort=latest ; missing = relevant (like dev.to's home page)
+          period: TopPeriodSchema.default('week'), // only used by sort=top: ?sort=top&period=month
         }),
         responses: {
           200: z.object({ posts: z.array(PostCardSchema), hasMore: z.boolean() }),
@@ -139,6 +152,25 @@ export const contract = c.router(
         path: '/posts/trending',
         responses: {
           200: z.object({ posts: z.array(PostLinkSchema) }),
+        },
+      },
+            // GET /api/posts/discussions: the logged-in sidebar's "Active discussions"
+      discussions: {
+        method: 'GET',
+        path: '/posts/discussions',
+        responses: {
+          200: z.object({ posts: z.array(DiscussionSchema) }),
+        },
+      },
+      // POST /api/posts/quickie: "What's on your mind?" -> a published status post
+      quickie: {
+        method: 'POST',
+        path: '/posts/quickie',
+        body: QuickieInputSchema,
+        responses: {
+          201: z.object({ username: z.string(), slug: z.string() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
         },
       },
             create: {

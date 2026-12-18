@@ -1,7 +1,7 @@
 import { Controller, Req } from '@nestjs/common';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
 import type { Request } from 'express';
-import { contract, REACTION_CATEGORIES, type FeedSort, type ReactionCategory } from '@devto/contract';
+import { contract, REACTION_CATEGORIES, type FeedSort, type ReactionCategory, type TopPeriod } from '@devto/contract';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AUTH_COOKIE, AuthService } from '../auth/auth.service';
@@ -9,13 +9,25 @@ import { cleanHtml } from './clean-html';
 import { readingTime, renderMarkdown } from './markdown';
 
 const PAGE_SIZE = 20;
-const TOP_DAYS = 7; // "Top" = most reactions in the last 7 days (dev.to's /top/week)
+const TOP_DAYS = 7; // the sidebar's trending posts come from the last 7 days
 const TRENDING_COUNT = 20; // dev.to's sidebar shows 20 links
+const DISCUSSIONS_COUNT = 8; // Forem SidebarsController: ACTIVE_DISCUSSION_LIMIT = 8
 
 // The date `days` days ago, e.g. daysAgo(7) = one week ago
 function daysAgo(days: number) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 }
+
+// Where a Top period starts (Forem's Timeframe: 1.week.ago, 1.month.ago, 1.year.ago). infinity = no limit.
+function periodStart(period: TopPeriod) {
+  const d = new Date();
+  if (period === 'week') d.setDate(d.getDate() - 7);
+  else if (period === 'month') d.setMonth(d.getMonth() - 1);
+  else if (period === 'year') d.setFullYear(d.getFullYear() - 1);
+  else return null;
+  return d;
+}
+
 // "My First Post!" -> "my-first-post"
 function slugify(title: string) {
   const slug = title
@@ -36,6 +48,7 @@ const CARD_SELECT = {
   tags: true,
   coverImageUrl: true,
   readingTime: true,
+  typeOf: true,
   reactionsCount: true,
   commentsCount: true,
   devtoReactions: true,
@@ -70,6 +83,7 @@ function toCard(p: CardRow, ours: Partial<Record<ReactionCategory, number>> = {}
     tags: p.tags,
     coverImageUrl: p.coverImageUrl,
     readingTime: p.readingTime,
+    typeOf: p.typeOf,
     reactionsCount: p.reactionsCount,
     commentsCount: p.commentsCount,
     topReactions: topReactions(counts),
@@ -88,6 +102,30 @@ export class PostsController {
     private prisma: PrismaService,
     private auth: AuthService,
   ) {}
+
+  // POST /api/posts/quickie: the home page's "What's on your mind?" box.
+  // dev.to saves it as a published post with type_of "status": the text is the title, no body, no tags.
+  @TsRestHandler(contract.posts.quickie)
+  quickie(@Req() req: Request) {
+    return tsRestHandler(contract.posts.quickie, async ({ body }) => {
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      if (!user) return { status: 401, body: { message: 'Log in to post' } };
+      if (user.banned) return { status: 403, body: { message: 'Your account is banned' } };
+
+      const post = await this.prisma.post.create({
+        data: {
+          slug: await this.uniqueSlug(body.title),
+          title: body.title,
+          bodyMarkdown: '',
+          bodyHtml: '',
+          tags: [],
+          typeOf: 'status',
+          authorId: user.id,
+        },
+      });
+      return { status: 201, body: { username: user.username, slug: post.slug } };
+    });
+  }
 
   // POST /api/posts: the editor's Publish button
   @TsRestHandler(contract.posts.create)
@@ -209,8 +247,10 @@ export class PostsController {
       const skip = (query.page - 1) * PAGE_SIZE; // page 1 skips 0, page 2 skips 20...
       const take = PAGE_SIZE + 1; // ask for 1 extra: if it exists, there is a next page
 
-      const posts =
-        query.sort === 'relevant' ? await this.relevantPage(skip, take) : await this.simplePage(query.sort, skip, take);
+            const posts =
+        query.sort === 'relevant'
+          ? await this.relevantPage(skip, take)
+          : await this.simplePage(query.sort, query.period, skip, take);
 
       return {
         status: 200,
@@ -261,12 +301,38 @@ export class PostsController {
     });
   }
 
+  // Logged-in sidebar: "Active discussions". Forem: published in the last week, at least 1 comment, max 8,
+  // newest comment first. We don't store when the last comment came, so: most comments first, then newest post.
+  @TsRestHandler(contract.posts.discussions)
+  discussions() {
+    return tsRestHandler(contract.posts.discussions, async () => {
+      const posts = await this.prisma.post.findMany({
+        where: { published: true, commentsCount: { gt: 0 }, createdAt: { gte: daysAgo(7) } },
+        orderBy: [{ commentsCount: 'desc' }, { createdAt: 'desc' }],
+        take: DISCUSSIONS_COUNT,
+        select: { id: true, title: true, slug: true, commentsCount: true, author: { select: { username: true } } },
+      });
+      return {
+        status: 200,
+        body: {
+          posts: posts.map((p) => ({
+            id: p.id,
+            title: p.title,
+            slug: p.slug,
+            username: p.author.username,
+            commentsCount: p.commentsCount,
+          })),
+        },
+      };
+    });
+  }
+
   // "latest" and "top" are plain sorts, so Prisma can do them directly
-  private simplePage(sort: Exclude<FeedSort, 'relevant'>, skip: number, take: number) {
-    const weekAgo = daysAgo(TOP_DAYS);
+  private simplePage(sort: Exclude<FeedSort, 'relevant'>, period: TopPeriod, skip: number, take: number) {
+    const start = sort === 'top' ? periodStart(period) : null; // null = no date limit
     return this.prisma.post.findMany({
       // drafts never appear in feeds; gte = "greater than or equal" (>=)
-      where: sort === 'top' ? { published: true, createdAt: { gte: weekAgo } } : { published: true },
+      where: start ? { published: true, createdAt: { gte: start } } : { published: true },
       orderBy:
         sort === 'top'
           ? [{ reactionsCount: 'desc' }, { createdAt: 'desc' }] // most reactions; ties -> newer first

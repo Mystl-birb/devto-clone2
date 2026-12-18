@@ -14,11 +14,12 @@ function plural(count: number, word: string) {
 
 export function PostCard({ post }: { post: PostCardData }) {
   const url = `/${post.author.username}/${post.slug}`;
+  const quickie = post.typeOf === 'status'; // a Quickie: just its text, no tags, no reading time (dev.to)
 
   return (
     <article className="story">
       <div className="story-body">
-        <div className="story-top">
+        <div className={quickie ? 'story-body story-body-status' : 'story-body'}>
           {post.author.avatarUrl ? (
             <img className="story-avatar" src={post.author.avatarUrl} alt={post.author.name} width={32} height={32} />
           ) : (
@@ -37,18 +38,32 @@ export function PostCard({ post }: { post: PostCardData }) {
         </div>
 
         <div className="story-indention">
-          <h2 className="story-title">
-            <Link href={url}>{post.title}</Link>
+          <h2 className={quickie ? 'story-title story-title-status' : 'story-title'}>
+            <Link href={url}>
+              {quickie
+                ? // each line of a Quickie is its own paragraph (dev.to: .quickie-paragraph)
+                  post.title
+                    .split(/\n+/)
+                    .filter((line) => line.trim())
+                    .map((line, i) => (
+                      <span key={i} className="quickie-paragraph">
+                        {line}
+                      </span>
+                    ))
+                : post.title}
+            </Link>
           </h2>
 
-          <div className="story-tags">
-            {post.tags.map((tag) => (
-              <Link key={tag} href={`/t/${tag}`} className="story-tag">
-                <span className="story-tag-hash">#</span>
-                {tag}
-              </Link>
-            ))}
-          </div>
+          {!quickie && (
+            <div className="story-tags">
+              {post.tags.map((tag) => (
+                <Link key={tag} href={`/t/${tag}`} className="story-tag">
+                  <span className="story-tag-hash">#</span>
+                  {tag}
+                </Link>
+              ))}
+            </div>
+          )}
 
           <div className="story-bottom">
             {/* NEW: reactions + comments, like dev.to */}
@@ -92,7 +107,7 @@ export function PostCard({ post }: { post: PostCardData }) {
                 )}
               </Link>
             </div>
-            <small>{post.readingTime} min read</small>
+          <small>{quickie ? '' : `${post.readingTime} min read`}</small>
           </div>
         </div>
       </div>

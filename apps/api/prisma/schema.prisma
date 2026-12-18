@@ -43,6 +43,7 @@ model Post {
   reactionsCount Int     @default(0)          // total likes, unicorns, ... (NOT saves): feeds sort by it
   devtoReactions Json?                        // imported posts: dev.to's own counts, e.g. {"like":46,"unicorn":10}
   commentsCount  Int     @default(0)
+  typeOf        PostType @default(full_post) // status = a Quickie post from the home page box (title only)
   published     Boolean  @default(true)       // false = draft: not in feeds, but its URL still works (dev.to: "public but secret")
   createdAt     DateTime @default(now())
   author        User     @relation(fields: [authorId], references: [id])
@@ -53,6 +54,11 @@ model Post {
   @@index([reactionsCount])                   // makes "Top" (most reactions first) fast
 }
 
+// dev.to's article types (Forem: type_of). full_post = a normal post from the editor.
+enum PostType {
+  full_post
+  status
+}
 
 // dev.to's 5 reactions + "readinglist" (the Save button is a reaction too on dev.to)
 enum ReactionCategory {

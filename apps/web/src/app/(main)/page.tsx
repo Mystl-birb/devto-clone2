@@ -4,5 +4,5 @@ export const dynamic = 'force-dynamic'; // render on every request, not once at 
 
 // "/" = the Relevant tab (like dev.to's home page)
 export default function HomePage() {
-  return <HomeFeed sort="relevant" />;
+  return <HomeFeed view="relevant" path="/" />;
 }

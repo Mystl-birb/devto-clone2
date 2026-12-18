@@ -566,6 +566,271 @@ body:has(.registration-section) {
   color: rgb(9, 9, 9);                   
 }
 
+/* logged out, Top open: Week / Month / Year / Infinity next to the tabs (Forem: second ul ... fs-base) */
+@media (min-width: 640px) {
+  .feed-tabs-row { display: flex; align-items: center; justify-content: space-between; }   /* s:flex */
+}
+.feed-tabs-periods { font-size: 16px; line-height: 24px; }
+
+/* ===== Logged-in home (lesson 14): Forem articles/_quickie_form, _feed_nav, NoResults, sidebar ===== */
+
+/* "What's on your mind?" (#main-status-form > .crayons-card.p-2 > textarea.crayons-textfield) */
+.quickie { line-height: 0; margin-bottom: 4px; }
+.quickie-card {
+  padding: 8px;
+  border-radius: max(0px, min(8px, calc((100vw - 4px - 100%) * 9999))) / 8px;   /* --radius-auto */
+  background: #fff;
+  color: rgb(55, 53, 47);
+  box-shadow: 0 0 0 1px rgba(55, 53, 47, 0.07), 0 1px 2px rgba(0, 0, 0, 0.03);  /* --card-shadow */
+}
+.quickie-field {
+  display: block;
+  width: 100%;
+  height: 40px;                                /* dev.to sets style="height: 40px" */
+  min-height: 40px;
+  padding: 6.5px 8px;                          /* calc(0.5em - 1.5px) 0.5em */
+  border: 1.5px solid rgb(242, 242, 239);      /* --form-border (grey-200) */
+  border-radius: 6px;
+  background: #fff;                            /* --form-bg */
+  color: rgb(55, 53, 47);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: none;
+  appearance: none;
+  outline: none;
+  transition: height 0.15s ease-out;           /* #article_title */
+}
+.quickie-field::placeholder { color: rgb(120, 118, 111); }        /* --form-placeholder-color (grey-600) */
+.quickie-field:hover { border-color: rgb(227, 227, 224); }        /* --form-border-hover */
+.quickie-field:focus {
+  border-color: rgb(64, 78, 211);                                 /* --focus = accent-brand */
+  box-shadow: 0 0 0 3px rgba(64, 78, 211, 0.18);                  /* --focus-halo */
+}
+.quickie-controls {                             /* #main-status-form-controls.justify-between.items-center.pt-2 */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  line-height: 24px;
+}
+.quickie-hint { font-size: 12px; color: #717171; }               /* .fs-xs .color-base-60 */
+.quickie-hint a { color: rgb(90, 88, 82); }                       /* --link-color */
+.quickie-hint a:hover { color: rgb(51, 62, 169); }
+.quickie-submit { display: flex; align-items: center; }
+.quickie-count {                                /* .fs-s .color-base-60 .pr-1 .align-right, min-width 65px */
+  min-width: 65px;
+  padding-right: 4px;
+  font-size: 14px;
+  color: #717171;
+  text-align: right;
+}
+.quickie-btn {                                  /* .crayons-btn.crayons-btn--primary.py-1 */
+  padding: 4px 15px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: rgb(64, 78, 211);
+  color: #f9f9f9;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.quickie-btn:hover:enabled { background: rgb(51, 62, 169); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); }
+.quickie-btn[disabled] { opacity: 0.6; cursor: not-allowed; }
+.quickie-error { margin: 8px 0 0; color: rgb(220, 38, 38); font-size: 14px; line-height: 1.5; }
+
+/* the 4 pill tabs (Forem's inline <style> in _feed_nav.html.erb) + the "..." menu.
+   Row = header.p-2.px-3.m:p-0.m:mb-2.fs-l > nav.flex.items-center.justify-between */
+.feed-pills-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: 18px;
+}
+@media (min-width: 768px) { .feed-pills-row { padding: 0; margin-bottom: 8px; } }
+.feed-pill-nav {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 6px 0 3px;
+  padding: 2px;
+  gap: 2px;
+  list-style: none;
+  background: rgb(249, 249, 248);              /* --body-bg */
+  border-radius: 9999px;
+  box-shadow: 0 0 0 1px #d6d6d7, 0 2px 5px rgba(0, 0, 0, 0.05);   /* --base-20 ring */
+}
+.pill-nav-item {                               /* .crayons-navigation__item.pill-nav-item.flex.items-center.gap-1.5 */
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  color: #575757;                              /* --base-70 */
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+.pill-nav-item svg { display: none; }          /* .hidden.xl:block: icons only from 1280px */
+.pill-nav-item:hover { color: #242424; background: #fff; }   /* --base-90; crayons-navigation hover bg = --base-inverted */
+.pill-nav-item-current,
+.pill-nav-item-current:hover {
+  background: rgb(64, 78, 211);                /* --accent-brand */
+  color: #fff;
+  font-weight: 700;                            /* .crayons-navigation__item--current */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+/* label: a hidden bold copy in the same grid cell keeps the width fixed when the text turns bold */
+.pill-nav-label { display: grid; place-items: center start; }
+.pill-nav-label > span { grid-area: 1 / 1; }
+.pill-nav-label-bold { visibility: hidden; font-weight: bold; }
+@media (min-width: 640px) {
+  .feed-pill-nav { padding: 3px; gap: 4px; }
+  .pill-nav-item { font-size: 0.875rem; padding: 0.25rem 0.75rem; }
+}
+@media (min-width: 1280px) {
+  .pill-nav-item { font-size: 0.9375rem; padding: 0.35rem 1rem; gap: 8px; }   /* xl:gap-2 */
+  .pill-nav-item svg { display: block; }
+}
+
+/* "..." = .crayons-btn.crayons-btn--s.crayons-btn--ghost.crayons-btn--icon with a 32px icon */
+.feed-menu { position: relative; display: flex; gap: 4px; }
+.feed-menu-btn {
+  display: inline-block;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #3d3d3d;                              /* --button-ghost-color */
+  font-size: 14px;
+  line-height: 24px;
+  cursor: pointer;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.feed-menu-btn svg { display: block; width: 32px; height: 32px; pointer-events: none; }
+.feed-menu-btn:hover,
+.feed-menu-btn[aria-expanded='true'] { background: rgba(0, 0, 0, 0.035); color: #090909; }  /* ghost hover */
+.feed-dropdown {                               /* .crayons-dropdown.feed-dropdown.right-0 */
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 200;
+  min-width: 250px;
+  /* Forem's reset "ul[class] { margin: 0; padding: 0 }" beats .crayons-dropdown and .feed-dropdown
+     (element + class > one class), so dev.to's menu really has no padding: the items' 8px is all there is */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  color: rgb(55, 53, 47);
+  font-size: 16px;
+  line-height: 24px;
+  border-radius: 8px;
+  box-shadow: rgba(0, 0, 0, 0.04) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 3px 6px, rgba(0, 0, 0, 0.04) 0px 9px 24px;  /* --shadow-1 */
+}
+@media (min-width: 640px) { .feed-dropdown { width: max-content; max-width: 360px; } }
+.feed-dropdown hr { margin: 8px; border: 0.5px solid rgb(242, 242, 239); }   /* --divider */
+.feed-dropdown-item {                          /* .p-2.crayons-navigation__item, display: block !important */
+  display: block;
+  padding: 8px;
+  border-radius: 6px;
+  color: #575757;                              /* --base-70 below 640 */
+  text-decoration: none;
+}
+@media (min-width: 640px) { .feed-dropdown-item { color: #242424; } }        /* --base-90 */
+.feed-dropdown-item:hover { color: rgb(64, 78, 211); background: #fff; }    /* .feed-dropdown a:hover = --accent-brand */
+.feed-dropdown-current { font-weight: 700; color: #090909; background: #fff; }   /* --current: --base-100, --link-bg-current */
+
+/* empty feed (Forem NoResults: .p-6.m:p-9.crayons-card.crayons-card--secondary.align-center.fs-l.flex.mt-4) */
+.no-results {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+  padding: 24px;
+  border-radius: max(0px, min(8px, calc((100vw - 4px - 100%) * 9999))) / 8px;
+  background: #fff;
+  color: rgb(90, 88, 82);                      /* --card-secondary-color */
+  box-shadow: 0 0 0 1px rgba(55, 53, 47, 0.07), 0 1px 2px rgba(0, 0, 0, 0.03);
+  font-size: 18px;
+  text-align: center;
+}
+@media (min-width: 768px) { .no-results { padding: 64px; } }
+.no-results p { margin: 0; }
+.no-results-title {                            /* .crayons-subtitle-2.mb-2.color-base-80 */
+  margin: 0 0 8px;
+  color: #3d3d3d;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+@media (min-width: 640px) { .no-results-title { font-size: 20px; } }
+.no-results-text { color: #717171; margin-bottom: 24px !important; }        /* .color-base-60.mb-6 */
+.no-results-btn {                              /* .crayons-btn.crayons-btn--l (primary) */
+  display: inline-block;
+  padding: 11px 19px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: rgb(64, 78, 211);
+  color: #f9f9f9;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  text-decoration: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.no-results-btn:hover { background: rgb(51, 62, 169); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); }
+
+/* a Quickie in the feed: .crayons-story__body-status + .crayons-story__title-status */
+.story-body-status { padding-top: 12px; padding-bottom: 12px; }
+/* two classes, so it beats the plain .story-title rules further down the file */
+.story-title.story-title-status { font-weight: 400; font-size: 18px; line-height: 1.25; letter-spacing: normal; }
+.story-title.story-title-status a:hover { color: rgb(55, 53, 47); }     /* --card-color */
+.quickie-paragraph { display: block; margin-bottom: 8px; }
+.quickie-paragraph:last-child { margin-bottom: 0; }
+
+/* logged-in right column: "Active discussions" (section.crayons-card.crayons-card--secondary#active-discussions) */
+.side-card {
+  border-radius: max(0px, min(8px, calc((100vw - 4px - 100%) * 9999))) / 8px;
+  background: #fff;
+  color: rgb(90, 88, 82);
+  box-shadow: 0 0 0 1px rgba(55, 53, 47, 0.07), 0 1px 2px rgba(0, 0, 0, 0.03);
+  overflow-wrap: anywhere;
+}
+.side-card-header { padding: 12px 16px; border-bottom: 1px solid rgb(249, 249, 248); }   /* .crayons-card__header */
+.side-card-header h3 {                         /* .crayons-subtitle-2 */
+  margin: 0;
+  color: #242424;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+@media (min-width: 640px) { .side-card-header h3 { font-size: 20px; } }
+.side-card-link {                              /* .crayons-link.crayons-link--contentful */
+  display: block;
+  padding: 16px;
+  border-bottom: 1px solid rgb(249, 249, 248);
+  color: rgb(90, 88, 82);                      /* --link-color */
+  text-decoration: none;
+}
+.side-card-link:last-child {
+  border-bottom: 0;
+  border-bottom-right-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+.side-card-link:hover { background: #fff; color: rgb(51, 62, 169); }        /* --link-bg-hover-alt, --link-color-hover */
+.side-card-link-secondary { padding-top: 4px; color: #717171; font-size: 14px; }   /* --link-color-secondary */
+.side-card-link:hover .side-card-link-secondary { color: #575757; }          /* --link-color-secondary-hover */
+
 /* ----- one post card ("story") ----- */
 .story {
   position: relative;

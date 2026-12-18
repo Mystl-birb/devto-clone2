@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import type { FeedSort, PostCard as PostCardData } from '@devto/contract';
+import type { FeedSort, PostCard as PostCardData, TopPeriod } from '@devto/contract';
 import { browserApi } from '../../lib/browserApi';
 import { PostCard } from './PostCard';
 
@@ -10,19 +10,21 @@ import { PostCard } from './PostCard';
 // in the browser every time you scroll near the bottom.
 export function InfiniteFeed({
   sort,
+  period,
   firstPage,
   firstHasMore,
 }: {
   sort: FeedSort;
+  period: TopPeriod;
   firstPage: PostCardData[];
   firstHasMore: boolean;
 }) {
   const bottomRef = useRef<HTMLDivElement>(null); // an invisible box at the end of the list
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isError } = useInfiniteQuery({
-    queryKey: ['posts', 'feed', sort], // the cache "name": each tab has its own list
+    queryKey: ['posts', 'feed', sort, period], // the cache "name": each tab (and Top range) has its own list
     queryFn: async ({ pageParam }) => {
-      const res = await browserApi.posts.list({ query: { page: pageParam, sort } });
+      const res = await browserApi.posts.list({ query: { page: pageParam, sort, period } });
       if (res.status !== 200) throw new Error('Could not load posts'); // throwing = TanStack marks it as an error
       return res.body; // { posts, hasMore }
     },

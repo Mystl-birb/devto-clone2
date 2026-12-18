@@ -1,56 +1,141 @@
 import Link from 'next/link';
-import type { FeedSort } from '@devto/contract';
+import type { FeedSort, TopPeriod } from '@devto/contract';
 import { getMe, serverApi } from '../../lib/api';
 import { LeftSidebar } from './LeftSidebar';
 import { InfiniteFeed } from './InfiniteFeed';
 import { RightSidebar } from './RightSidebar';
+import { QuickieForm } from './QuickieForm';
+import { FeedMenu } from './FeedMenu';
+import { FeedIcon, type FeedIconName } from './feedIcons';
+import { NoResults } from './NoResults';
 
-// The 3 tabs, with the same URLs as dev.to
+// What a home page URL shows. following/curated need follows and staff picks, which we don't have yet.
+export type FeedView = FeedSort | 'following' | 'curated';
+
+// Logged OUT: dev.to's 3 tabs
 const TABS: { sort: FeedSort; label: string; href: string }[] = [
   { sort: 'relevant', label: 'Relevant', href: '/' },
   { sort: 'latest', label: 'Latest', href: '/latest' },
   { sort: 'top', label: 'Top', href: '/top/week' },
 ];
+// ...and when Top is open, its time ranges (Forem: views.stories.sort.week/month/year/infinity)
+const PERIODS: { period: TopPeriod; label: string }[] = [
+  { period: 'week', label: 'Week' },
+  { period: 'month', label: 'Month' },
+  { period: 'year', label: 'Year' },
+  { period: 'infinity', label: 'Infinity' },
+];
 
-// The whole home page layout. Each tab's page.tsx renders this with its own `sort`.
-export async function HomeFeed({ sort }: { sort: FeedSort }) {
-    const api = await serverApi();
-  // ask for the feed AND the sidebar at the same time, then wait for both
-    const [res, trendingRes, me, countRes] = await Promise.all([
-    api.posts.list({ query: { page: 1, sort } }),
-    api.posts.trending(),
-    getMe(), // null = not logged in -> show the welcome card
+// Logged IN: dev.to's 4 pill tabs (Forem: articles/_feed_nav.html.erb)
+const PILLS: { id: 'discover' | 'following' | 'curated' | 'latest'; label: string; href: string; icon: FeedIconName }[] = [
+  { id: 'discover', label: 'Discover', href: '/discover', icon: 'discover' },
+  { id: 'following', label: 'Following', href: '/following', icon: 'people' },
+  { id: 'curated', label: 'Curated', href: '/curated', icon: 'gem' },
+  { id: 'latest', label: 'Latest', href: '/latest', icon: 'latest' },
+];
+
+// Which pill is lit: Top pages count as Discover on dev.to
+function currentPill(view: FeedView) {
+  if (view === 'latest') return 'latest';
+  if (view === 'following' || view === 'curated') return view;
+  return 'discover';
+}
+
+// The whole home page layout. Each URL's page.tsx renders this with its own view.
+// path = this page's URL, so the "..." menu can mark where you are.
+export async function HomeFeed({ view, period = 'week', path }: { view: FeedView; period?: TopPeriod; path: string }) {
+  const api = await serverApi();
+  const sort: FeedSort | null = view === 'following' || view === 'curated' ? null : view; // null = nothing to load
+  // ask for everything at the same time, then wait for all of it
+  const [res, me, countRes] = await Promise.all([
+    sort ? api.posts.list({ query: { page: 1, sort, period } }) : null,
+    getMe(), // null = not logged in
     api.users.count(), // "a community of N amazing developers"
   ]);
+  const loggedIn = me !== null;
+  // logged in: "Active discussions"; logged out: trending links
+  const sideRes = loggedIn ? await api.posts.discussions() : await api.posts.trending();
+
   const memberCount = countRes.status === 200 ? countRes.body.count : 0;
-  const posts = res.status === 200 ? res.body.posts : [];
-  const hasMore = res.status === 200 ? res.body.hasMore : false;
-  const trending = trendingRes.status === 200 ? trendingRes.body.posts : [];
+  const posts = res?.status === 200 ? res.body.posts : [];
+  const hasMore = res?.status === 200 ? res.body.hasMore : false;
+  const sidePosts = sideRes.status === 200 ? sideRes.body.posts : [];
+  const pill = currentPill(view);
 
   return (
     <div className="home">
-      <LeftSidebar loggedIn={me !== null} memberCount={memberCount} />
+      <LeftSidebar loggedIn={loggedIn} memberCount={memberCount} />
 
       <div className="feed">
-        <nav className="feed-tabs">
-          {TABS.map((tab) => (
-            <Link
-              key={tab.sort}
-              href={tab.href}
-              className={tab.sort === sort ? 'feed-tab feed-tab-active' : 'feed-tab'}
-              aria-current={tab.sort === sort ? 'page' : undefined} // tells screen readers "you are here"
-            >
-              {tab.label}
-            </Link>
-          ))}
-        </nav>
+        {loggedIn ? (
+          <>
+            <QuickieForm />
+            <nav className="feed-pills-row" aria-label="View posts by">
+              <ul className="feed-pill-nav">
+                {PILLS.map((p) => (
+                  <li key={p.id}>
+                    <Link
+                      href={p.href}
+                      className={p.id === pill ? 'pill-nav-item pill-nav-item-current' : 'pill-nav-item'}
+                      aria-current={p.id === pill ? 'page' : undefined}
+                    >
+                      <FeedIcon name={p.icon} />
+                      {/* dev.to's trick: an invisible bold copy keeps the width fixed when the label turns bold */}
+                      <span className="pill-nav-label">
+                        <span aria-hidden="true" className="pill-nav-label-bold">
+                          {p.label}
+                        </span>
+                        <span className="pill-nav-label-text">{p.label}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <FeedMenu current={path} />
+            </nav>
+          </>
+        ) : (
+          <nav className="feed-tabs-row" aria-label="View posts by">
+            <div className="feed-tabs">
+              {TABS.map((tab) => (
+                <Link
+                  key={tab.sort}
+                  href={tab.href}
+                  className={tab.sort === view ? 'feed-tab feed-tab-active' : 'feed-tab'}
+                  aria-current={tab.sort === view ? 'page' : undefined} // tells screen readers "you are here"
+                >
+                  {tab.label}
+                </Link>
+              ))}
+            </div>
+            {view === 'top' && (
+              <div className="feed-tabs feed-tabs-periods">
+                {PERIODS.map((p) => (
+                  <Link
+                    key={p.period}
+                    href={`/top/${p.period}`}
+                    className={p.period === period ? 'feed-tab feed-tab-active' : 'feed-tab'}
+                    aria-current={p.period === period ? 'page' : undefined}
+                  >
+                    {p.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </nav>
+        )}
 
-        {posts.length === 0 && <p className="feed-empty">No posts yet.</p>}
-        {/* key={sort}: switching tabs gives a FRESH InfiniteFeed (page 1, empty state) */}
-        <InfiniteFeed key={sort} sort={sort} firstPage={posts} firstHasMore={hasMore} />
+        {sort === null ? (
+          <NoResults feedType={view === 'following' ? 'following' : 'curated'} />
+        ) : posts.length === 0 ? (
+          <NoResults feedType="discover" />
+        ) : (
+          // key: switching tab or period gives a FRESH InfiniteFeed (page 1, empty cache state)
+          <InfiniteFeed key={`${sort}-${period}`} sort={sort} period={period} firstPage={posts} firstHasMore={hasMore} />
+        )}
       </div>
 
-      <RightSidebar trending={trending} />
+      <RightSidebar loggedIn={loggedIn} posts={sidePosts} />
     </div>
   );
 }

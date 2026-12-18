@@ -32,7 +32,9 @@ export function EmojiButton({ textareaRef }: { textareaRef: React.RefObject<HTML
   const pickerRef = useRef<Picker | null>(null); // made once, then reused (open/close)
 
   // the box goes away (comment sent, reply dismissed, other page): take the picker off the page too
-  useEffect(() => () => pickerRef.current?.destroy(), []);
+  useEffect(() => () => {
+    pickerRef.current?.destroy(); // braces: the cleanup must return nothing (destroy() returns a Promise)
+  }, []);
 
   async function onClick() {
     if (!pickerRef.current && buttonRef.current) {

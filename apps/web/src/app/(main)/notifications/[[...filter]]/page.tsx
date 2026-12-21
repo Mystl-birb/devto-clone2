@@ -171,7 +171,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
       <main className="notifications-layout">
         <header className="notifications-header">
           <h1 className="notifications-title">Notifications</h1>
-          <button type="button" className="notifications-settings">Settings</button>
+          <Link href="/settings" className="notifications-settings">Settings</Link>
         </header>
 
         <nav className="notifications-nav" aria-label="Notifications">

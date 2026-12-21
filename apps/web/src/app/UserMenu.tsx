@@ -66,7 +66,7 @@ export function UserMenu({ name, username, avatarUrl }: Props) {
         <ul id="crayons-header__menu__dropdown__list">
           <li className="member-menu-divider member-menu-profile">
             {/* the profile page isn't built yet */}
-            <a ref={firstLinkRef} href={`/${username}`} onClick={stay} id="first-nav-link" className="member-menu-link member-menu-link--profile">
+            <a ref={firstLinkRef} href={`/${username}`} id="first-nav-link" className="member-menu-link member-menu-link--profile">
               <div>
                 <span className="member-menu-name">{name}</span>
                 <small className="member-menu-username">@{username}</small>
@@ -86,7 +86,7 @@ export function UserMenu({ name, username, avatarUrl }: Props) {
             <Link href="/readinglist" className="member-menu-link">Reading list</Link>
           </li>
           <li className="member-menu-divider">
-            <a href="#" onClick={stay} id="second-last-nav-link" className="member-menu-link">Settings</a>
+                        <Link href="/settings" id="second-last-nav-link" className="member-menu-link">Settings</Link>
           </li>
           <li className="member-menu-signout">
             <Link href="/signout_confirm" id="last-nav-link" className="member-menu-link">Sign Out</Link>

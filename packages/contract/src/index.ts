@@ -53,6 +53,10 @@ export const ProfileSchema = z.object({
   username: z.string(),
   name: z.string(),
   avatarUrl: z.string().nullable(),
+  bio: z.string().nullable(),
+  location: z.string().nullable(),
+  websiteUrl: z.string().nullable(),
+  email: z.string().nullable(), // null unless they ticked "Display email on profile"
   joinedAt: z.string(), // ISO date: "Joined on Dec 15, 2026"
   postsCount: z.number(), // published posts (Quickies too)
   commentsCount: z.number(), // their comments still showing on published posts
@@ -179,6 +183,33 @@ export type NotificationItem = z.infer<typeof NotificationItemSchema>;
 
 export const NotificationFilterSchema = z.enum(['all', 'comments', 'posts']);
 export type NotificationFilter = z.infer<typeof NotificationFilterSchema>;
+
+// ---- 19: settings ----
+// What the settings page shows. Only ever sent to the user themselves (it has the email).
+export const SettingsSchema = z.object({
+  name: z.string(),
+  username: z.string(),
+  email: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+  displayEmail: z.boolean(),
+  websiteUrl: z.string(),
+  location: z.string(),
+  bio: z.string(),
+});
+export type Settings = z.infer<typeof SettingsSchema>;
+
+
+export const SettingsInputSchema = z.object({
+  name: z.string().max(100),
+  username: z.string().max(30),
+  email: z.string().max(254),
+  // missing = keep the picture, null = remove it, text = one of OUR uploads
+  avatarUrl: z.string().regex(/^\/api\/uploads\/[\w-]+\.(png|jpg|gif|webp)$/).nullable().optional(),
+  displayEmail: z.boolean(),
+  websiteUrl: z.string().max(100),
+  location: z.string().max(100),
+  bio: z.string().max(200),
+});
 
 // Our whole API, described in one place.
 export const contract = c.router(
@@ -468,6 +499,25 @@ export const contract = c.router(
         responses: {
           200: z.object({ ok: z.boolean() }),
           401: z.object({ message: z.string() }),
+        },
+      },
+    },
+        settings: {
+      // GET /api/settings/profile: my own details
+      get: {
+        method: 'GET',
+        path: '/settings/profile',
+        responses: { 200: SettingsSchema, 401: z.object({ message: z.string() }) },
+      },
+      // PUT /api/settings/profile: save the form
+      update: {
+        method: 'PUT',
+        path: '/settings/profile',
+        body: SettingsInputSchema,
+        responses: {
+          200: SettingsSchema,
+          401: z.object({ message: z.string() }),
+          422: z.object({ message: z.string() }),
         },
       },
     },

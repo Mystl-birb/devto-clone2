@@ -15,7 +15,7 @@ export class AuthService {
 
   // Called after Google tells us who the person is.
   // First login -> create the user. Next logins -> find the same user.
-  
+
     async findOrCreateUser(profile: { email: string; name: string; googleId: string | null; avatarUrl: string | null }) {
     // Google's id never changes, but the email can (settings page): so look for the id first
     if (profile.googleId) {
@@ -38,17 +38,6 @@ export class AuthService {
     return this.prisma.user.create({
       data: {
         email: someoneElses ? null : profile.email, // already used by the other account
-        name: profile.name,
-        googleId: profile.googleId,
-        avatarUrl: profile.avatarUrl,
-        username: await this.makeUsername(profile.email),
-      },
-    });
-  }
-
-    return this.prisma.user.create({
-      data: {
-        email: profile.email,
         name: profile.name,
         googleId: profile.googleId,
         avatarUrl: profile.avatarUrl,

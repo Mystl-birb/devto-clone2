@@ -11,6 +11,7 @@ import { ReactionsController } from './reactions/reactions.controller';
 import { UploadsController } from './uploads/uploads.controller';
 import { CommentsController } from './comments/comments.controller';
 import { NotificationsController } from './notifications/notifications.controller';
+import { SettingsController } from './settings/settings.controller';
 
 @Module({
   imports: [
@@ -20,6 +21,6 @@ import { NotificationsController } from './notifications/notifications.controlle
     AuthModule,
     ImportModule, // the hourly dev.to import
   ],
-    controllers: [HealthController, UsersController, PostsController, ReactionsController, UploadsController, CommentsController, NotificationsController],
+    controllers: [HealthController, UsersController, PostsController, ReactionsController, UploadsController, CommentsController, NotificationsController, SettingsController],
 })
 export class AppModule {}

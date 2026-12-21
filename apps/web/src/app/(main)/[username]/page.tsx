@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getMe, serverApi } from '../../../lib/api';
 import { PostCard } from '../PostCard';
+import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,15 @@ const MORE_ICON = (
     <path fillRule="evenodd" clipRule="evenodd" d="M7 12a2 2 0 11-4 0 2 2 0 014 0zm7 0a2 2 0 11-4 0 2 2 0 014 0zm5 2a2 2 0 100-4 2 2 0 000 4z" />
   </svg>
 );
+
+const metaIcon = (d: string) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+const LOCATION_ICON = metaIcon('M18.364 17.364L12 23.728l-6.364-6.364a9 9 0 1112.728 0zM12 13a2 2 0 100-4 2 2 0 000 4z');
+const EMAIL_ICON = metaIcon('M3 3h18a1 1 0 011 1v16a1 1 0 01-1 1H3a1 1 0 01-1-1V4a1 1 0 011-1zm9.06 8.683L5.648 6.238 4.353 7.762l7.72 6.555 7.581-6.56-1.308-1.513-6.285 5.439h-.001z');
+const WEBSITE_ICON = metaIcon('M10.667 8v1.333H7.333v7.334h7.334v-3.334H16v4a.666.666 0 01-.667.667H6.667A.666.666 0 016 17.333V8.667A.667.667 0 016.667 8h4zM18 6v5.333h-1.333V8.275l-5.196 5.196-.942-.942 5.194-5.196h-3.056V6H18z');
 
 // cache(): the title and the page both need the profile -> ask the API once per request
 const getProfile = cache(async (username: string) => {
@@ -76,7 +86,7 @@ export default async function ProfilePage({ params }: Props) {
               {/* placeholders: following and editing your profile come later */}
               <div className="profile-header__actions">
                 {isMe ? (
-                  <button type="button" className="profile-btn">Edit profile</button>
+                  <Link href="/settings" className="profile-btn">Edit profile</Link>
                 ) : (
                   <>
                     <button type="button" className="profile-btn" aria-label={`Follow user: ${profile.name}`}>
@@ -94,13 +104,32 @@ export default async function ProfilePage({ params }: Props) {
               <div className="profile-name-wrap">
                 <h1 className="profile-name">{profile.name}</h1>
               </div>
+                {profile.bio && <p className="profile-bio">{profile.bio}</p>}
               <div className="profile-header__meta">
+                {profile.location && (
+                  <span className="profile-header__meta__item">
+                    {LOCATION_ICON}
+                    <span>{profile.location}</span>
+                  </span>
+                )}
                 <span className="profile-header__meta__item">
                   {CAKE_ICON}
                   <span>
                     Joined on&nbsp;<time dateTime={profile.joinedAt}>{joinedDate(profile.joinedAt)}</time>
                   </span>
                 </span>
+                {profile.email && (
+                  <a href={`mailto:${profile.email}`} className="profile-header__meta__item">
+                    {EMAIL_ICON}
+                    <span>{profile.email}</span>
+                  </a>
+                )}
+                {profile.websiteUrl && (
+                  <a href={profile.websiteUrl} target="_blank" rel="noopener me" className="profile-header__meta__item">
+                    {WEBSITE_ICON}
+                    <span>{profile.websiteUrl}</span>
+                  </a>
+                )}
               </div>
             </div>
           </header>

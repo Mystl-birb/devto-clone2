@@ -21,7 +21,10 @@ export class UsersController {
       profile: async ({ params }) => {
         const user = await this.prisma.user.findUnique({
           where: { username: params.username },
-          select: { id: true, username: true, name: true, avatarUrl: true, createdAt: true },
+          select: {
+            id: true, username: true, name: true, avatarUrl: true, createdAt: true,
+            bio: true, location: true, websiteUrl: true, email: true, displayEmail: true,
+          },
         });
         if (!user) return { status: 404, body: { message: 'User not found' } };
 
@@ -45,6 +48,10 @@ export class UsersController {
             username: user.username,
             name: user.name,
             avatarUrl: user.avatarUrl,
+            bio: user.bio,
+            location: user.location,
+            websiteUrl: user.websiteUrl,
+            email: user.displayEmail ? user.email : null, // private unless they ticked the box
             joinedAt: user.createdAt.toISOString(),
             postsCount,
             commentsCount,

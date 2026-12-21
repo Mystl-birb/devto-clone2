@@ -86,7 +86,7 @@ export function UserMenu({ name, username, avatarUrl }: Props) {
             <Link href="/readinglist" className="member-menu-link">Reading list</Link>
           </li>
           <li className="member-menu-divider">
-            <a href="#" onClick={stay} id="second-last-nav-link" className="member-menu-link">Settings</a>
+                        <Link href="/settings" id="second-last-nav-link" className="member-menu-link">Settings</Link>
           </li>
           <li className="member-menu-signout">
             <Link href="/signout_confirm" id="last-nav-link" className="member-menu-link">Sign Out</Link>

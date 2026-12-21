@@ -24,6 +24,10 @@ model User {
   username  String   @unique              // used in URLs: /quocdung
   name      String
   avatarUrl String?                       // ? = optional (can be NULL)
+  bio          String?                    // the settings page: "About you"
+  location     String?
+  websiteUrl   String?
+  displayEmail Boolean  @default(false)   // show the email on the public profile?
   role      Role     @default(USER)
   banned    Boolean  @default(false)
   createdAt DateTime @default(now())

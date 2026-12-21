@@ -15,15 +15,36 @@ export class AuthService {
 
   // Called after Google tells us who the person is.
   // First login -> create the user. Next logins -> find the same user.
-  async findOrCreateUser(profile: { email: string; name: string; googleId: string | null; avatarUrl: string | null }) {
+  
+    async findOrCreateUser(profile: { email: string; name: string; googleId: string | null; avatarUrl: string | null }) {
+    // Google's id never changes, but the email can (settings page): so look for the id first
+    if (profile.googleId) {
+      const known = await this.prisma.user.findUnique({ where: { googleId: profile.googleId } });
+      if (known) return known;
+    }
+
     const existing = await this.prisma.user.findUnique({ where: { email: profile.email } });
-    if (existing) {
+    // This email is on an account that belongs to a DIFFERENT Google user: don't log them into it
+    const someoneElses = !!existing?.googleId && !!profile.googleId;
+
+    if (existing && !someoneElses) {
       // Same email logged in before (maybe via dev-login): remember their Google id now
-      if (profile.googleId && !existing.googleId) {
+      if (profile.googleId) {
         return this.prisma.user.update({ where: { id: existing.id }, data: { googleId: profile.googleId } });
       }
       return existing;
     }
+
+    return this.prisma.user.create({
+      data: {
+        email: someoneElses ? null : profile.email, // already used by the other account
+        name: profile.name,
+        googleId: profile.googleId,
+        avatarUrl: profile.avatarUrl,
+        username: await this.makeUsername(profile.email),
+      },
+    });
+  }
 
     return this.prisma.user.create({
       data: {

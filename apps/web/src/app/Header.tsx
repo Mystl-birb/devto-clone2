@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { getMe } from '../lib/api';
-import { LogoutButton } from './LogoutButton';
+import { UserMenu } from './UserMenu';
 import { SearchIcon, AlgoliaIcon } from './headerIcons';
+import { NotificationsBell } from './NotificationsBell';
 
 // async = this server component can wait for data before rendering
 export async function Header() {
@@ -31,16 +32,12 @@ export async function Header() {
           </span>
         </form>
 
-        <div className="header-right">
+               <div className="header-right">
           {me ? (
             <>
               <Link href="/new" className="btn btn-outline">Create Post</Link>
-              <LogoutButton />
-              {me.avatarUrl ? (
-                <img className="avatar" src={me.avatarUrl} alt={me.name} width={32} height={32} />
-              ) : (
-                <span className="avatar avatar-letter">{me.name[0].toUpperCase()}</span>
-              )}
+              <NotificationsBell />
+              <UserMenu name={me.name} username={me.username} avatarUrl={me.avatarUrl} />
             </>
           ) : (
             <>

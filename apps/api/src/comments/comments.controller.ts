@@ -71,7 +71,7 @@ export class CommentsController {
   @TsRestHandler(contract.comments.list)
   list(@Req() req: Request) {
     return tsRestHandler(contract.comments.list, async ({ query }) => {
-      const post = await this.prisma.post.findUnique({ where: { id: query.postId }, select: { id: true } });
+            const post = await this.prisma.post.findUnique({ where: { id: query.postId }, select: { id: true } });
       if (!post) return { status: 404, body: { message: 'Post not found' } };
 
       const rows: Row[] = await this.prisma.comment.findMany({ where: { postId: post.id }, select: SELECT });
@@ -138,22 +138,24 @@ export class CommentsController {
       if (user.banned) return { status: 403, body: { message: 'Your account is banned' } };
 
       // Forem: no comments on drafts
-      const post = await this.prisma.post.findUnique({ where: { id: body.postId }, select: { id: true, published: true } });
+        const post = await this.prisma.post.findUnique({ where: { id: body.postId }, select: { id: true, published: true, authorId: true } });
       if (!post || !post.published) return { status: 404, body: { message: 'Post not found' } };
 
       // Forem body_has_content: only spaces/new lines = empty
       if (!body.bodyMarkdown.trim()) return { status: 422, body: { message: "Comment can't be blank" } };
 
       // a reply: its parent must be on the same post and not deleted (Forem parent_not_deleted)
+            // a reply: its parent must be on the same post and not deleted (Forem parent_not_deleted)
+      let parentAuthorId: string | null = null; // 18: the parent's author gets a notification
       if (body.parentId) {
         const parent = await this.prisma.comment.findUnique({
           where: { id: body.parentId },
-          select: { postId: true, deleted: true },
+          select: { postId: true, deleted: true, authorId: true },
         });
         if (!parent || parent.postId !== post.id) return { status: 404, body: { message: 'Comment not found' } };
         if (parent.deleted) return { status: 422, body: { message: 'You cannot reply to a deleted comment' } };
+        parentAuthorId = parent.authorId;
       }
-
       // Forem: the same text by the same person in the same spot = a double click, not a new comment
       const duplicate = await this.prisma.comment.findFirst({
         where: { postId: post.id, parentId: body.parentId, authorId: user.id, bodyMarkdown: body.bodyMarkdown },
@@ -177,6 +179,15 @@ export class CommentsController {
         }),
         this.prisma.post.update({ where: { id: post.id }, data: { commentsCount: { increment: 1 } } }),
       ]);
+      
+      // 18: notify the post's author + the parent comment's author, never yourself (Forem NewComment::Send).
+      // A Set = if both are the same person, they get ONE notification.
+      const receivers = new Set([post.authorId, parentAuthorId].filter((id): id is string => !!id && id !== user.id));
+      if (receivers.size) {
+        await this.prisma.notification.createMany({
+          data: [...receivers].map((userId) => ({ type: 'comment' as const, userId, postId: post.id, commentId: row.id })),
+        });
+      }
 
       return { status: 201, body: toComment(row, true) };
     });

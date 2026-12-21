@@ -36,7 +36,8 @@ function topReactions(counts: Record<string, number>) {
 
 // DB row -> what a card needs.
 // ours = this post's reactions from OUR users, e.g. { like: 2 } (dev.to's numbers are in the row)
-function toCard(p: CardRow, ours: Partial<Record<ReactionCategory, number>> = {}) {
+// colors = every tag colour we loaded, e.g. Map { 'ai' => '#17fd1a' }
+function toCard(p: CardRow, ours: Partial<Record<ReactionCategory, number>>, colors: Map<string, string>) {
   const devto = (p.devtoReactions ?? {}) as Partial<Record<ReactionCategory, number>>;
   const counts: Record<string, number> = {};
   for (const c of PUBLIC_REACTIONS) counts[c] = (devto[c] ?? 0) + (ours[c] ?? 0);
@@ -45,6 +46,7 @@ function toCard(p: CardRow, ours: Partial<Record<ReactionCategory, number>> = {}
     slug: p.slug,
     title: p.title,
     tags: p.tags,
+    tagColors: Object.fromEntries(p.tags.filter((t) => colors.has(t)).map((t) => [t, colors.get(t)!])),
     coverImageUrl: p.coverImageUrl,
     readingTime: p.readingTime,
     typeOf: p.typeOf,
@@ -67,9 +69,16 @@ export async function toCards(prisma: PrismaService, rows: CardRow[]) {
     where: { postId: { in: rows.map((r) => r.id) } },
     _count: { _all: true },
   });
+   // ONE query for the colours of every tag on these cards
+  const tagRows = await prisma.tag.findMany({
+    where: { name: { in: [...new Set(rows.flatMap((r) => r.tags))] }, color: { not: null } },
+    select: { name: true, color: true },
+  });
+  const colors = new Map(tagRows.map((t) => [t.name, t.color!])); // ! = never null, the query skipped those
+
   return rows.map((row) => {
     const ours: Partial<Record<ReactionCategory, number>> = {};
     for (const g of groups) if (g.postId === row.id) ours[g.category] = g._count._all;
-    return toCard(row, ours);
+    return toCard(row, ours, colors);
   });
 }

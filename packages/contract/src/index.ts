@@ -29,6 +29,7 @@ export const PostCardSchema = z.object({
   slug: z.string(),
   title: z.string(),
   tags: z.array(z.string()),
+  tagColors: z.record(z.string()), // { ai: "#17fd1a" }: only the tags that have a colour
   coverImageUrl: z.string().nullable(),
   readingTime: z.number(),
   typeOf: z.enum(['full_post', 'status']), // status = a Quickie post: the card shows its title only

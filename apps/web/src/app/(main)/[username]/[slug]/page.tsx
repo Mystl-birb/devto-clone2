@@ -8,6 +8,8 @@ import { ReactionsEngagement } from './ReactionsEngagement';
 import { Comments } from './Comments';
 import { CommentSortSchema } from '@devto/contract';
 
+import { TagLink } from '../../TagLink';
+
 export const dynamic = 'force-dynamic'; // render on every request
 
 // What Next gives this page: the two [bracket] parts of the URL
@@ -153,10 +155,7 @@ export default async function PostPage({ params, searchParams }: Props) {
 
               <div className="article-tags">
                 {post.tags.map((tag) => (
-                  <Link key={tag} href={`/t/${tag}`} className="crayons-tag">
-                    <span className="crayons-tag__prefix">#</span>
-                    {tag}
-                  </Link>
+                <TagLink key={tag} name={tag} color={post.tagColors[tag]} />
                 ))}
               </div>
             </div>

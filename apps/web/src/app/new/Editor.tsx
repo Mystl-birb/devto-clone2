@@ -12,6 +12,7 @@ import { useMediaQuery } from './useMediaQuery';
 import { CoverImage } from './CoverImage';
 import { Snackbar, useSnackbar } from './Snackbar';
 import { Icon } from './icons';
+import { TagsField } from './TagsField';
 
 type Field = 'title' | 'tags' | 'body' | 'actions'; // actions = the footer buttons (dev.to: "editor-actions")
 
@@ -231,18 +232,7 @@ export function Editor({ initial, initialTag = '' }: { initial?: PostSource; ini
                 onFocus={() => setFocused('title')}
               />
             </div>
-            <div className="editor-tags-wrap">
-              {/* dev.to puts a grey "#" in front of the tag box */}
-              <span className="editor-tags-hash" aria-hidden="true">#</span>
-              <input
-                className="editor-tags"
-                aria-label="Add up to 4 tags"
-                placeholder="Add up to 4 tags..."
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
-                onFocus={() => setFocused('tags')}
-              />
-            </div>
+            <TagsField value={tags} onChange={setTags} onFocus={() => setFocused('tags')} />
           </div>
 
           <div className="editor-body">

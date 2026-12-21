@@ -4,6 +4,8 @@ import { notFound, redirect } from 'next/navigation';
 import { getMe, serverApi } from '../../../../../lib/api';
 import { ManageSidebar } from './ManageSidebar';
 
+import { TagLink } from '../../../TagLink';
+
 export const metadata: Metadata = { title: 'Manage Post - DEV Community' };
 
 type Props = { params: Promise<{ username: string; slug: string }> };
@@ -45,10 +47,7 @@ export default async function ManagePostPage({ params }: Props) {
               </div>
               <div>
                 {post.tags.map((tag) => (
-                  <Link key={tag} href={`/t/${tag}`} className="crayons-tag">
-                    <span className="crayons-tag__prefix">#</span>
-                    {tag}
-                  </Link>
+                <TagLink key={tag} name={tag} color={post.tagColors[tag]} />
                 ))}
               </div>
             </>

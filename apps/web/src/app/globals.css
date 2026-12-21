@@ -951,19 +951,15 @@ body:has(.registration-section) {
   align-items: center;
   padding: 4px 7px;                       /* measured: 29px tall */
   border-radius: 6px;
-  color: rgb(61, 61, 61);
+  color: rgb(90, 88, 82);                 /* --tag-color */
   text-decoration: none;
+  --tag-tint: rgba(55, 53, 47, 0.05);     /* --tag-bg-hover of a tag without a colour */
 }
-/* dev.to: hover draws a 1px inner outline in the tag's own color (--tag-bg-hover comes from data later).
-   Not pulled: the fallback for tags with no color yet -> neutral grey. */
-.story-tag:hover {
-  box-shadow: inset 0 0 0 1px var(--tag-bg-hover, rgba(0, 0, 0, 0.1));
-}
-/* each tag has its own color on dev.to (it comes from data, not CSS).
-   Later the .tsx can set style={{ '--tag-color': tag.color }}; until then: grey */
-.story-tag-hash {
-  color: var(--tag-color, rgb(155, 153, 146));
-}
+/* --tag-hex = the tag's own colour, set by the .tsx (missing = grey): the "#", and at 10% the hover background */
+.story-tag[style] { --tag-tint: color-mix(in srgb, var(--tag-hex) 10%, transparent); }
+.story-tag:hover { background: var(--tag-tint); box-shadow: inset 0 0 0 1px var(--tag-tint); color: rgb(55, 53, 47); }
+.story-tag-hash { color: var(--tag-hex, rgba(55, 53, 47, 0.6)); }
+.story-tag:hover .story-tag-hash { color: var(--tag-hex, rgb(55, 53, 47)); }
 .story-bottom {
   display: flex;
   align-items: center;
@@ -4079,6 +4075,33 @@ div.highlight .highlight {
   color: rgb(55, 53, 47);
 }
 .editor-tags::placeholder { color: #717171; opacity: 1; }
+
+/* 24: the tag picker (Forem: MultiSelectAutocomplete + article_editor.scss) */
+.editor-tags-wrap { cursor: text; }
+.editor-tags-list { display: flex; flex-wrap: wrap; width: 100%; margin: 0; padding: 0; list-style: none; }
+.editor-tags-item { display: flex; align-items: center; align-self: center; min-width: 0; }
+.editor-tags--inline { width: auto; field-sizing: content; padding-right: 14px; }      /* changing a tag: the box is as wide as its text */
+/* a chosen tag: [# webdev][x] */
+.editor-tag { display: flex; width: max-content; margin: 0 4px 4px 0; border: 1px solid rgba(55, 53, 47, 0.1); border-radius: 8px; background: var(--editor-muted); --tag-tint: rgba(55, 53, 47, 0.05); }
+.editor-tag[style] { --tag-tint: color-mix(in srgb, var(--tag-hex) 10.2%, transparent); }     /* Forem: the colour + "1a" */
+.editor-tag button { padding: 4px; border: 0; background: var(--tag-tint); color: #3d3d3d; font: inherit; line-height: 24px; cursor: pointer; }
+.editor-tag button:first-child { border-radius: 6px 0 0 6px; cursor: text; }
+.editor-tag button:last-child { border-radius: 0 6px 6px 0; }
+.editor-tag button:last-child:hover { color: rgb(220, 38, 38); }                       /* --accent-danger */
+.editor-tag button span { color: var(--tag-hex, var(--editor-accent)); }
+.editor-tag svg { display: block; fill: currentColor; }
+.editor-tags-max { padding: 12px; }                                                    /* "Only 4 selections allowed" */
+/* the list under the box */
+.editor-tags-menu { position: relative; z-index: 1; width: 100%; max-height: 200px; margin-top: 12px; padding: 4px; overflow: auto; border-radius: 10px; background: #fff; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.1); }
+.editor-tags-menu h2 { margin: 0; padding: 12px; border-bottom: 1px solid #d6d6d7; font-size: 18px; font-weight: 700; line-height: 1.5; }
+.editor-tags-menu ul { margin: 0; padding: 0; list-style: none; }
+.editor-tag-option { padding: 12px; border-radius: 6px; line-height: 24px; cursor: pointer; }
+.editor-tag-option:hover, .editor-tag-option[aria-selected='true'] { background: rgb(249, 249, 248); color: rgb(51, 62, 169); }
+.editor-tag-option div { display: flex; align-items: center; font-weight: 500; }
+.editor-tag-option div span { color: var(--tag-hex, rgba(55, 53, 47, 0.6)); }
+.editor-tag-option:hover div span, .editor-tag-option[aria-selected='true'] div span { color: inherit; }
+.editor-tag-option img { height: 16px; margin-left: 4px; }
+.editor-tag-option p { display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; line-height: 21px; color: rgb(55, 53, 47); }
 .editor-body-field {                           /* #article_body_markdown (.ff-monospace) */
   display: block;
   flex: 1 1 auto;

@@ -19,8 +19,8 @@ export function PostCard({ post }: { post: PostCardData }) {
 
   return (
     <article className="story">
-      <div className="story-body">
-        <div className={quickie ? 'story-body story-body-status' : 'story-body'}>
+      <div className={quickie ? 'story-body story-body-status' : 'story-body'}>
+        <div className="story-top">
           {post.author.avatarUrl ? (
             <img className="story-avatar" src={post.author.avatarUrl} alt={post.author.name} width={32} height={32} />
           ) : (

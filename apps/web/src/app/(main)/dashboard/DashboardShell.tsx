@@ -1,7 +1,19 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { serverApi } from '../../../lib/api';
-import { ChevronIcon, GroupIcon, OrganizationIcon, PostIcon, SeriesIcon, TagIcon, UserIcon } from './icons';
+import {
+  AnalyticsIcon, ChevronIcon, EyeOffIcon, GemIcon, GroupIcon, OrganizationIcon,
+  PostIcon, RefreshIcon, RobotIcon, SeriesIcon, TagIcon, UserIcon,
+} from './icons';
+
+// dev.to's third group: only for show, clicking does nothing. className: the line above / the gem's outline
+const DECORATIVE = [
+  { label: 'Analytics', Icon: AnalyticsIcon, className: 'dashboard-nav__item--line' },
+  { label: 'RSS Import Feeds', Icon: RefreshIcon },
+  { label: 'Gems', Icon: GemIcon, count: 0, className: 'dashboard-nav__item--gems' },
+  { label: 'Hidden tags', Icon: EyeOffIcon, count: 0 },
+  { label: 'Agent Sessions', Icon: RobotIcon, count: 0 },
+];
 
 // The title + left menu around every dashboard page. `section` = the menu item to highlight.
 export async function DashboardShell({ section, children }: { section: string; children: React.ReactNode }) {
@@ -43,6 +55,15 @@ export async function DashboardShell({ section, children }: { section: string; c
                 <span>{label}</span>
                 <span className="dashboard-nav__count">{count.toLocaleString('en-US')}</span>
               </Link>
+            </li>
+          ))}
+                    {DECORATIVE.map(({ label, Icon, count, className = '' }) => (
+            <li key={label} className={`dashboard-nav__item ${className}`}>
+              <button type="button" className="dashboard-nav__link">
+                <Icon size={19} />
+                <span>{label}</span>
+                {count !== undefined && <span className="dashboard-nav__count">{count}</span>}
+              </button>
             </li>
           ))}
         </ul>

@@ -5956,7 +5956,7 @@ a.profile-header__meta__item { color: inherit; text-decoration: none; }
 .dashboard-nav__link svg { flex-shrink: 0; }
 .dashboard-page .dashboard-nav__link:hover { background: var(--dashboard-subtle); color: var(--base-100); }
 .dashboard-page .dashboard-nav__link[aria-current] { background: var(--dashboard-selection); color: var(--dashboard-accent); font-weight: 650; }
-.dashboard-nav__count { flex-shrink: 0; min-width: 22px; margin-left: auto; padding: 1px 6px; border-radius: 6px; background: var(--dashboard-subtle); font-size: 12px; font-weight: 550; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.dashboard-nav__count { flex-shrink: 0; min-width: 22px; margin-left: auto; padding: 1px 6px; border-radius: 6px; background: var(--dashboard-subtle); font-size: 12px; font-weight: 550; line-height: 1; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 .dashboard-nav__link[aria-current] .dashboard-nav__count { background: var(--card-bg); }
 /* menu items that do nothing yet are <button>s: drop the browser's button look */
 button.dashboard-nav__link { width: 100%; border: none; background: transparent; font-family: inherit; font-size: inherit; text-align: left; cursor: pointer; }

@@ -9,8 +9,15 @@ import { FeedMenu } from './FeedMenu';
 import { FeedIcon, type FeedIconName } from './feedIcons';
 import { NoResults } from './NoResults';
 
-// What a home page URL shows. following/curated need follows and staff picks, which we don't have yet.
-export type FeedView = FeedSort | 'following' | 'curated';
+// What a home page URL shows. curated needs staff picks, which we don't have.
+export type FeedView = FeedSort | 'following' | 'following-latest' | 'curated';
+// Which list each view loads. null = nothing to load
+function viewSort(view: FeedView): FeedSort | null {
+  if (view === 'curated') return null;
+  if (view === 'following') return 'relevant';
+  if (view === 'following-latest') return 'latest';
+  return view;
+}
 
 // Logged OUT: dev.to's 3 tabs
 const TABS: { sort: FeedSort; label: string; href: string }[] = [
@@ -36,7 +43,7 @@ const PILLS: { id: 'discover' | 'following' | 'curated' | 'latest'; label: strin
 
 // Which pill is lit: Top pages count as Discover on dev.to
 function currentPill(view: FeedView) {
-  if (view === 'latest') return 'latest';
+  if (view === 'following-latest') return 'following';
   if (view === 'following' || view === 'curated') return view;
   return 'discover';
 }
@@ -45,10 +52,11 @@ function currentPill(view: FeedView) {
 // path = this page's URL, so the "..." menu can mark where you are.
 export async function HomeFeed({ view, period = 'week', path }: { view: FeedView; period?: TopPeriod; path: string }) {
   const api = await serverApi();
-  const sort: FeedSort | null = view === 'following' || view === 'curated' ? null : view; // null = nothing to load
+    const sort = viewSort(view);
+  const feed = view === 'following' || view === 'following-latest' ? 'following' : 'discover';
   // ask for everything at the same time, then wait for all of it
   const [res, me, countRes] = await Promise.all([
-    sort ? api.posts.list({ query: { page: 1, sort, period } }) : null,
+    sort ? api.posts.list({ query: { page: 1, feed, sort, period } }) : null,
     getMe(), // null = not logged in
     api.users.count(), // "a community of N amazing developers"
   ]);
@@ -126,12 +134,12 @@ export async function HomeFeed({ view, period = 'week', path }: { view: FeedView
         )}
 
         {sort === null ? (
-          <NoResults feedType={view === 'following' ? 'following' : 'curated'} />
+          <NoResults feedType="curated" />
         ) : posts.length === 0 ? (
-          <NoResults feedType="discover" />
+          <NoResults feedType={feed} />
         ) : (
           // key: switching tab or period gives a FRESH InfiniteFeed (page 1, empty cache state)
-          <InfiniteFeed key={`${sort}-${period}`} sort={sort} period={period} firstPage={posts} firstHasMore={hasMore} />
+          <InfiniteFeed key={`${feed}-${sort}-${period}`} feed={feed} sort={sort} period={period} firstPage={posts} firstHasMore={hasMore} />
         )}
       </div>
 

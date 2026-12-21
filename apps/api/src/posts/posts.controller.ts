@@ -41,7 +41,12 @@ function slugify(title: string) {
   return slug || 'post';
 }
 
-
+// Which posts a feed page shows
+type FeedFilter = {
+  tag?: string; // only posts with this tag
+  followedBy?: string; // a user id: only posts by people this user follows
+  boostFor?: string; // a user id: posts matching their followed tags and people rank higher
+};
 
 @Controller()
 export class PostsController {
@@ -194,21 +199,30 @@ export class PostsController {
   }
 
   @TsRestHandler(contract.posts.list)
-  list() {
+  list(@Req() req: Request) {
     return tsRestHandler(contract.posts.list, async ({ query }) => {
       const skip = (query.page - 1) * PAGE_SIZE; // page 1 skips 0, page 2 skips 20...
       const take = PAGE_SIZE + 1; // ask for 1 extra: if it exists, there is a next page
 
-            const posts =
+      const user = await this.auth.userFromToken(req.cookies[AUTH_COOKIE]);
+      const following = query.feed === 'following';
+      const filter: FeedFilter = {
+        tag: query.tag,
+        // logged out: user is null, so both stay undefined and you get the normal feed (like dev.to)
+        followedBy: following ? user?.id : undefined,
+        boostFor: following || query.tag ? undefined : user?.id, // only Discover is boosted
+      };
+
+      const posts =
         query.sort === 'relevant'
-          ? await this.relevantPage(query.tag, skip, take)
-          : await this.simplePage(query.sort, query.period, query.tag, skip, take);
+          ? await this.relevantPage(filter, skip, take)
+          : await this.simplePage(query.sort, query.period, filter, skip, take);
 
       return {
         status: 200,
         body: {
           hasMore: posts.length > PAGE_SIZE,
-          posts: await toCards(this.prisma,posts.slice(0, PAGE_SIZE)),
+          posts: await toCards(this.prisma, posts.slice(0, PAGE_SIZE)),
         },
       };
     });
@@ -290,14 +304,16 @@ export class PostsController {
   }
 
   // "latest" and "top" are plain sorts, so Prisma can do them directly
-    private simplePage(sort: Exclude<FeedSort, 'relevant'>, period: TopPeriod, tag: string | undefined, skip: number, take: number) {
+    private simplePage(sort: Exclude<FeedSort, 'relevant'>, period: TopPeriod, filter: FeedFilter, skip: number, take: number) {
     const start = sort === 'top' ? periodStart(period) : null; // null = no date limit
     return this.prisma.post.findMany({
       // drafts never appear in feeds; gte = "greater than or equal" (>=)
       where: {
         published: true,
         createdAt: start ? { gte: start } : undefined,
-        tags: tag ? { has: tag } : undefined,
+        tags: filter.tag ? { has: filter.tag } : undefined,
+        // "the author has at least one follower row where the follower is me"
+        author: filter.followedBy ? { followers: { some: { followerId: filter.followedBy } } } : undefined,
       },
       orderBy:
         sort === 'top'
@@ -312,15 +328,26 @@ export class PostsController {
   // "relevant" = a "hot" score: engagement pushes a post up, age pulls it down.
   //   score = (reactions + 2 * comments) / (hoursOld + 2) ^ 1.8
   // Same idea as Hacker News. Prisma can't sort by a formula, so step 1 is raw SQL.
-  private async relevantPage(tag: string | undefined, skip: number, take: number) {
-    const withTag = tag ? Prisma.sql`AND ${tag} = ANY("tags")` : Prisma.empty; // empty = adds nothing to the query
+   private async relevantPage({ tag, followedBy, boostFor }: FeedFilter, skip: number, take: number) {
+    // Prisma.empty = adds nothing to the query
+    const withTag = tag ? Prisma.sql`AND ${tag} = ANY("tags")` : Prisma.empty;
+    const onlyFollowed = followedBy
+      ? Prisma.sql`AND "authorId" IN (SELECT "followedId" FROM "Follow" WHERE "followerId" = ${followedBy})`
+      : Prisma.empty;
+    // score x (1 + how many of its tags I follow + 1 if I follow the author)
+    const boost = boostFor
+      ? Prisma.sql`* (1
+          + (SELECT COUNT(*) FROM "TagFollow" WHERE "userId" = ${boostFor} AND "tagName" = ANY("Post"."tags"))
+          + (SELECT COUNT(*) FROM "Follow" WHERE "followerId" = ${boostFor} AND "followedId" = "Post"."authorId"))`
+      : Prisma.empty;
+
     // Step 1: let Postgres compute the score and give us just the ids, in order
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT "id" FROM "Post"
-      WHERE "published" = true ${withTag}
+      WHERE "published" = true ${withTag} ${onlyFollowed}
       ORDER BY
         ("reactionsCount" + 2 * "commentsCount")
-          / POWER(EXTRACT(EPOCH FROM (NOW() - "createdAt")) / 3600 + 2, 1.8) DESC,
+          / POWER(EXTRACT(EPOCH FROM (NOW() - "createdAt")) / 3600 + 2, 1.8) ${boost} DESC,
         "createdAt" DESC
       LIMIT ${take} OFFSET ${skip}`;
     const ids = rows.map((r) => r.id);

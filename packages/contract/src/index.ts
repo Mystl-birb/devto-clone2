@@ -292,6 +292,7 @@ export const contract = c.router(
           sort: FeedSortSchema.default('relevant'), // ?sort=latest ; missing = relevant (like dev.to's home page)
           period: TopPeriodSchema.default('week'), // only used by sort=top: ?sort=top&period=month
           tag: z.string().optional(), // ?tag=webdev ; missing = all posts
+          feed: z.enum(['discover', 'following']).default('discover'), // following = only people you follow
         }),
         responses: {
           200: z.object({ posts: z.array(PostCardSchema), hasMore: z.boolean() }),

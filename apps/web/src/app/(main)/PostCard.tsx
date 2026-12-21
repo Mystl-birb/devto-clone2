@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { PostCard as PostCardData } from '@devto/contract';
 import { REACTIONS } from '../../lib/reactions';
 import { SaveButton } from './SaveButton';
+import { tagColor } from './TagLink';
 
 // month - day like the real web
 function shortDate(iso: string) {
@@ -58,7 +59,7 @@ export function PostCard({ post }: { post: PostCardData }) {
           {!quickie && (
             <div className="story-tags">
               {post.tags.map((tag) => (
-                <Link key={tag} href={`/t/${tag}`} className="story-tag">
+                <Link key={tag} href={`/t/${tag}`} className="story-tag" style={tagColor(post.tagColors[tag])}>
                   <span className="story-tag-hash">#</span>
                   {tag}
                 </Link>

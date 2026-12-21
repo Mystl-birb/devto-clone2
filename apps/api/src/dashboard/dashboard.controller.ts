@@ -5,6 +5,7 @@ import type { Request } from 'express';
 import { contract, type DashboardQuery } from '@devto/contract';
 import { PrismaService } from '../prisma/prisma.service';
 import { AUTH_COOKIE, AuthService } from '../auth/auth.service';
+import { countTags, toTags } from '../tags/tags';
 
 const MAX_POSTS = 100;
 const MAX_PEOPLE = 200;
@@ -33,12 +34,26 @@ export class DashboardController {
         const user = await me();
         if (!user) return { status: 401, body: { message: 'Log in to see your dashboard' } };
 
-        const [posts, followers, followingUsers] = await Promise.all([
+        const [posts, followers, followingUsers, followingTags] = await Promise.all([
           this.prisma.post.count({ where: { authorId: user.id, typeOf: 'full_post' } }), // drafts too, no quickies
           this.prisma.follow.count({ where: { followedId: user.id, follower: { banned: false } } }),
           this.prisma.follow.count({ where: { followerId: user.id } }),
+          this.prisma.tagFollow.count({ where: { userId: user.id } }),
         ]);
-        return { status: 200, body: { username: user.username, posts, followers, followingUsers } };
+        return { status: 200, body: { username: user.username, posts, followers, followingUsers, followingTags } };
+      },
+
+      tags: async () => {
+        const user = await me();
+        if (!user) return { status: 401, body: { message: 'Log in to see your dashboard' } };
+
+        const follows = await this.prisma.tagFollow.findMany({
+          where: { userId: user.id },
+          orderBy: { createdAt: 'desc' },
+          select: { tagName: true },
+        });
+        const rows = await countTags(this.prisma, follows.map((f) => f.tagName));
+        return { status: 200, body: { tags: await toTags(this.prisma, rows, user.id) } };
       },
 
       posts: async ({ query }) => {
@@ -60,7 +75,7 @@ export class DashboardController {
             take: MAX_POSTS,
             select: {
               id: true, title: true, slug: true, published: true,
-              reactionsCount: true, commentsCount: true, createdAt: true,
+              reactionsCount: true, commentsCount: true, createdAt: true, editedAt: true,
             },
           }),
           // the totals ignore the search and the tabs, like dev.to
@@ -71,7 +86,11 @@ export class DashboardController {
           status: 200,
           body: {
             username: user.username,
-            posts: rows.map((p) => ({ ...p, createdAt: p.createdAt.toISOString() })),
+            posts: rows.map((p) => ({
+              ...p,
+              createdAt: p.createdAt.toISOString(),
+              editedAt: p.editedAt?.toISOString() ?? null,
+            })),
             totals: {
               reactions: totals._sum.reactionsCount ?? 0, // the SUM of no rows is NULL
               comments: totals._sum.commentsCount ?? 0,

@@ -38,6 +38,7 @@ model User {
   notifications Notification[]
   following Follow[] @relation("Follower")  // rows where I am the one following
   followers Follow[] @relation("Followed")  // rows where I am the one being followed
+  tagFollows TagFollow[]                    // the tags this user follows
 
 }
 model Post {
@@ -56,6 +57,7 @@ model Post {
   typeOf        PostType @default(full_post) // status = a Quickie post from the home page box (title only)
   published     Boolean  @default(true)       // false = draft: not in feeds, but its URL still works (dev.to: "public but secret")
   createdAt     DateTime @default(now())
+  editedAt      DateTime?                     // the last edit after it was published (null = never)
   author        User     @relation(fields: [authorId], references: [id])
   authorId      String                        // the foreign key: which user wrote it
   reactions     Reaction[]
@@ -167,4 +169,25 @@ model Follow {
 
   @@unique([followerId, followedId]) // you can follow someone only once
   @@index([followedId])              // makes "who follows me" fast
+}
+
+// 23: what dev.to shows about a tag. Not every tag has a row: people can type any word as a tag.
+model Tag {
+  name       String  @id // "webdev": the name itself is the primary key
+  prettyName String?     // "Web Development"
+  summary    String?
+  color      String?     // "#562765"
+  badgeUrl   String?
+  rulesHtml  String?     // "submission guidelines"
+}
+
+// One row = this user follows this tag
+model TagFollow {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  tagName   String   // plain text, not linked to Tag: a tag without a Tag row can be followed too
+
+  @@unique([userId, tagName]) // you can follow a tag only once
 }

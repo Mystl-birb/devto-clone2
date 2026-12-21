@@ -29,10 +29,11 @@ export class UsersController {
         if (!user) return { status: 404, body: { message: 'User not found' } };
 
         // three independent queries at once (Python: asyncio.gather)
-        const [postsCount, commentsCount, rows] = await Promise.all([
+        const [postsCount, commentsCount, tagsCount, rows] = await Promise.all([
           this.prisma.post.count({ where: { authorId: user.id, published: true } }),
           // Forem: comments that still show (not deleted) on published posts
           this.prisma.comment.count({ where: { authorId: user.id, deleted: false, post: { published: true } } }),
+          this.prisma.tagFollow.count({ where: { userId: user.id } }),
           // Forem: full posts only (no Quickies), newest first
           this.prisma.post.findMany({
             where: { authorId: user.id, published: true, typeOf: 'full_post' },
@@ -55,6 +56,7 @@ export class UsersController {
             joinedAt: user.createdAt.toISOString(),
             postsCount,
             commentsCount,
+            tagsCount,
             posts: await toCards(this.prisma, rows),
           },
         };

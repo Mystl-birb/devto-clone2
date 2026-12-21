@@ -158,7 +158,7 @@ export default async function ProfilePage({ params }: Props) {
             {/* following tags isn't built yet */}
             <div className="profile-stat">
               {TAG_ICON}
-              0 tags followed
+              {count(profile.tagsCount, 'tag', 'tags')} followed
             </div>
           </div>
         </div>

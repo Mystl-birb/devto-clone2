@@ -29,6 +29,7 @@ export const PostCardSchema = z.object({
   slug: z.string(),
   title: z.string(),
   tags: z.array(z.string()),
+  tagColors: z.record(z.string()), // { ai: "#17fd1a" }: only the tags that have a colour
   coverImageUrl: z.string().nullable(),
   readingTime: z.number(),
   typeOf: z.enum(['full_post', 'status']), // status = a Quickie post: the card shows its title only
@@ -60,6 +61,7 @@ export const ProfileSchema = z.object({
   joinedAt: z.string(), // ISO date: "Joined on Dec 15, 2026"
   postsCount: z.number(), // published posts (Quickies too)
   commentsCount: z.number(), // their comments still showing on published posts
+  tagsCount: z.number(), // tags they follow
   posts: z.array(PostCardSchema), // full posts only, newest first
 });
 
@@ -230,10 +232,30 @@ export const DashboardPostSchema = z.object({
   reactionsCount: z.number(),
   commentsCount: z.number(),
   createdAt: z.string(),
+  editedAt: z.string().nullable(), // null = never edited since it was published
 });
 export type DashboardPost = z.infer<typeof DashboardPostSchema>;
 
 export const PersonSchema = z.object({ username: z.string(), name: z.string(), avatarUrl: z.string().nullable() });
+
+// ---- 23: tags ----
+export const TagSchema = z.object({
+  name: z.string(), // "webdev"
+  prettyName: z.string().nullable(), // "Web Development"
+  summary: z.string().nullable(),
+  color: z.string().nullable(), // "#562765"
+  badgeUrl: z.string().nullable(),
+  postsCount: z.number(),
+  following: z.boolean(), // do YOU follow it? (false when logged out)
+});
+export type Tag = z.infer<typeof TagSchema>;
+
+// /tags?q=script&sort=popular
+export const TagsQuerySchema = z.object({
+  q: z.string().trim().max(128).catch(''),
+  sort: z.enum(['trending', 'popular', 'alphabetical']).catch('trending'),
+});
+export type TagsQuery = z.infer<typeof TagsQuerySchema>;
 
 // Our whole API, described in one place.
 export const contract = c.router(
@@ -269,6 +291,8 @@ export const contract = c.router(
           page: z.coerce.number().int().min(1).default(1), // ?page=2 arrives as text; coerce turns it into a number
           sort: FeedSortSchema.default('relevant'), // ?sort=latest ; missing = relevant (like dev.to's home page)
           period: TopPeriodSchema.default('week'), // only used by sort=top: ?sort=top&period=month
+          tag: z.string().optional(), // ?tag=webdev ; missing = all posts
+          feed: z.enum(['discover', 'following']).default('discover'), // following = only people you follow
         }),
         responses: {
           200: z.object({ posts: z.array(PostCardSchema), hasMore: z.boolean() }),
@@ -286,6 +310,7 @@ export const contract = c.router(
           trending: {
         method: 'GET',
         path: '/posts/trending',
+        query: z.object({ tag: z.string().optional() }),
         responses: {
           200: z.object({ posts: z.array(PostLinkSchema) }),
         },
@@ -294,6 +319,7 @@ export const contract = c.router(
       discussions: {
         method: 'GET',
         path: '/posts/discussions',
+        query: z.object({ tag: z.string().optional() }),
         responses: {
           200: z.object({ posts: z.array(DiscussionSchema) }),
         },
@@ -338,6 +364,19 @@ export const contract = c.router(
         body: PostInputSchema,
         responses: {
           200: z.object({ username: z.string(), slug: z.string() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+            // DELETE /api/posts/:id: gone for good, with its comments and reactions
+      remove: {
+        method: 'DELETE',
+        path: '/posts/:id',
+        pathParams: z.object({ id: z.string() }),
+        body: c.noBody(),
+        responses: {
+          200: z.object({ ok: z.boolean() }),
           401: z.object({ message: z.string() }),
           403: z.object({ message: z.string() }),
           404: z.object({ message: z.string() }),
@@ -576,6 +615,7 @@ export const contract = c.router(
             posts: z.number(),
             followers: z.number(),
             followingUsers: z.number(),
+            followingTags: z.number(),
           }),
           401: z.object({ message: z.string() }),
         },
@@ -604,6 +644,17 @@ export const contract = c.router(
           401: z.object({ message: z.string() }),
         },
       },
+
+      // GET /api/dashboard/tags: the tags I follow
+      tags: {
+        method: 'GET',
+        path: '/dashboard/tags',
+        responses: {
+          200: z.object({ tags: z.array(TagSchema) }),
+          401: z.object({ message: z.string() }),
+        },
+      },
+
     },
     follows: {
       // GET /api/follows/:username: what is between me and them?
@@ -627,6 +678,37 @@ export const contract = c.router(
           403: z.object({ message: z.string() }),
           404: z.object({ message: z.string() }),
           422: z.object({ message: z.string() }),
+        },
+      },
+    },
+        tags: {
+      // GET /api/tags?q=script&sort=popular
+      list: {
+        method: 'GET',
+        path: '/tags',
+        query: TagsQuerySchema,
+        responses: { 200: z.object({ tags: z.array(TagSchema), hasMore: z.boolean() }) },
+      },
+      // GET /api/tags/webdev
+      get: {
+        method: 'GET',
+        path: '/tags/:name',
+        pathParams: z.object({ name: z.string() }),
+        responses: {
+          200: TagSchema.extend({ rulesHtml: z.string().nullable() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+      // POST /api/tags/follow { name, verb }
+      follow: {
+        method: 'POST',
+        path: '/tags/follow',
+        body: z.object({ name: z.string(), verb: z.enum(['follow', 'unfollow']) }),
+        responses: {
+          200: z.object({ following: z.boolean() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
         },
       },
     },

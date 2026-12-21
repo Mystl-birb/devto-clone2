@@ -4,6 +4,8 @@ import { notFound, redirect } from 'next/navigation';
 import { serverApi } from '../../../../lib/api';
 import { DashboardShell } from '../DashboardShell';
 import { ChevronIcon, GroupIcon, TagIcon } from '../icons';
+import type { Tag } from '@devto/contract';
+import { FollowedTag } from '../FollowedTag';
 
 export const metadata: Metadata = { title: 'Dashboard - DEV Community' };
 
@@ -24,14 +26,28 @@ export default async function DashboardSectionPage({ params }: { params: Promise
   const section = SECTIONS[(await params).section];
   if (!section) notFound();
 
-  const api = await serverApi();
-  const res = section.list ? await api.dashboard.people({ params: { list: section.list } }) : null;
-  if (res && res.status !== 200) redirect('/login'); // logged out
-  const people = res ? res.body.people : [];
+    const api = await serverApi();
+  let people: { username: string; name: string; avatarUrl: string | null }[] = [];
+  let tags: Tag[] = []; // orgs: always empty
+  if (section.list) {
+    const res = await api.dashboard.people({ params: { list: section.list } });
+    if (res.status !== 200) redirect('/login'); // logged out
+    people = res.body.people;
+  } else if (section.title === 'Following tags') {
+    const res = await api.dashboard.tags();
+    if (res.status !== 200) redirect('/login');
+    tags = res.body.tags;
+  }
 
   return (
     <DashboardShell section={section.title}>
-      {people.length > 0 ? (
+    {tags.length > 0 ? (
+        <div className="dashboard-grid dashboard-grid--tags">
+          {tags.map((tag) => (
+            <FollowedTag key={tag.name} tag={tag} />
+          ))}
+        </div>
+      ) : people.length > 0 ? (
         <div className="dashboard-grid">
           {people.map((person) => (
             <div key={person.username} className="dashboard-panel dashboard-profile">

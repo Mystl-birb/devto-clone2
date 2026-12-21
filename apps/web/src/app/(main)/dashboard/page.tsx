@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { DashboardQuerySchema, type DashboardPost, type DashboardQuery } from '@devto/contract';
 import { serverApi } from '../../../lib/api';
 import { DashboardShell } from './DashboardShell';
+import { RowMenu } from './RowMenu';
 import { SortSelect } from './SortSelect';
 import { CommentIcon, EyeIcon, HeartIcon, LightningIcon, PencilIcon, PostIcon, SearchIcon } from './icons';
 
@@ -70,7 +71,12 @@ function Row({ post, username }: { post: DashboardPost; username: string }) {
     <div className="dashboard-story">
       <div className="dashboard-story__title">
         <h3><Link href={path} title={post.title}>{post.title}</Link></h3>
-        {post.published && <p className="dashboard-story__details">Published: {shortDate(post.createdAt)}</p>}
+        {post.published && (
+          <p className="dashboard-story__details">
+            <span>Published: {shortDate(post.createdAt)}</span>
+            {post.editedAt && <span>Edited: {shortDate(post.editedAt)}</span>}
+          </p>
+        )}
       </div>
       {post.published ? (
         <div className="dashboard-story__metrics">
@@ -83,10 +89,19 @@ function Row({ post, username }: { post: DashboardPost; username: string }) {
         <div><Link href={`${path}/edit`} className="dashboard-badge">Draft</Link></div>
       )}
       <div className="dashboard-story__actions">
+        {post.published ? (
+          <Link href={`${path}/manage`} className="dashboard-action" aria-label={`Manage post: ${post.title}`}>Manage</Link>
+        ) : (
+          <Link href={`${path}/delete_confirm`} className="dashboard-action dashboard-action--danger">Delete</Link>
+        )}
         <Link href={`${path}/edit`} className="dashboard-action dashboard-action--edit" aria-label={`Edit post: ${post.title}`}>
           <PencilIcon size={15} />
           Edit
         </Link>
+        <RowMenu label={`More options for post: ${post.title}`}>
+          <button type="button" className="crayons-link crayons-link--block">Stats</button>
+          <button type="button" className="crayons-link crayons-link--block">Archive post</button>
+        </RowMenu>
       </div>
     </div>
   );
@@ -194,6 +209,8 @@ export default async function DashboardPage({ searchParams }: Props) {
                   {label}
                 </Link>
               ))}
+              {/* for show: we can't schedule posts yet */}
+              <button type="button" className="dashboard-action">Scheduled</button>
             </div>
           </nav>
         )}

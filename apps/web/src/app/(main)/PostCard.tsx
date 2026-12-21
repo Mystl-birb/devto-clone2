@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { PostCard as PostCardData } from '@devto/contract';
 import { REACTIONS } from '../../lib/reactions';
+import { SaveButton } from './SaveButton';
 
 // month - day like the real web
 function shortDate(iso: string) {
@@ -18,8 +19,8 @@ export function PostCard({ post }: { post: PostCardData }) {
 
   return (
     <article className="story">
-      <div className="story-body">
-        <div className={quickie ? 'story-body story-body-status' : 'story-body'}>
+      <div className={quickie ? 'story-body story-body-status' : 'story-body'}>
+        <div className="story-top">
           {post.author.avatarUrl ? (
             <img className="story-avatar" src={post.author.avatarUrl} alt={post.author.name} width={32} height={32} />
           ) : (
@@ -107,7 +108,10 @@ export function PostCard({ post }: { post: PostCardData }) {
                 )}
               </Link>
             </div>
-          <small>{quickie ? '' : `${post.readingTime} min read`}</small>
+                      <div className="story-save">
+              <small>{quickie ? '' : `${post.readingTime} min read`}</small>
+              <SaveButton postId={post.id} title={post.title} author={post.author.username} />
+            </div>
           </div>
         </div>
       </div>

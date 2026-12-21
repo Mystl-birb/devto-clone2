@@ -36,6 +36,8 @@ model User {
   comments  Comment[]                       // everything this user commented
   commentReactions CommentReaction[]        // the comments this user liked
   notifications Notification[]
+  following Follow[] @relation("Follower")  // rows where I am the one following
+  followers Follow[] @relation("Followed")  // rows where I am the one being followed
 
 }
 model Post {
@@ -151,4 +153,18 @@ model Notification {
   commentId  String?
 
   @@index([userId, notifiedAt]) // "my notifications, newest first"
+}
+
+
+// 21: one row = followerId follows followedId
+model Follow {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  follower   User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followerId String
+  followed   User     @relation("Followed", fields: [followedId], references: [id], onDelete: Cascade)
+  followedId String
+
+  @@unique([followerId, followedId]) // you can follow someone only once
+  @@index([followedId])              // makes "who follows me" fast
 }

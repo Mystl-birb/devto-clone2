@@ -11,9 +11,10 @@ export function LogoutButton() {
     },
   });
 
-  return (
-    <button className="btn" onClick={() => logout.mutate()} disabled={logout.isPending}>
-      Log out
+      return (
+    <button className="crayons-btn crayons-btn--l" onClick={() => logout.mutate()} disabled={logout.isPending}>
+      Yes, sign out
     </button>
   );
+
 }

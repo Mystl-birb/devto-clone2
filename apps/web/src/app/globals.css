@@ -1136,7 +1136,8 @@ body:has(.registration-section) {
 /* dev.to's design variables, as their values on a real article (light theme).
    Scoped to the article (and the comment edit/delete pages) so they can't affect the rest of our site. */
 .crayons-article,
-.comment-page {
+.comment-page,
+.signout_confirm-wrapper {
   --accent-brand: rgb(64, 78, 211);
   --accent-brand-darker: rgb(51, 62, 169);
   --accent-danger: rgb(220, 38, 38);
@@ -5453,3 +5454,83 @@ div.highlight .highlight {
 }
 /* "Most upvoted and relevant comments will be first": .crayons-field__description */
 .crayons-field__description { margin: 0; color: rgb(120, 118, 111); font-size: var(--fs-s); font-weight: var(--fw-normal); }  /* --label-secondary */
+
+/* ===== 16: the avatar menu in the header (Forem layouts/_top_bar.html.erb + _nav_menu.html.erb,
+   components/header.scss, navigation.scss, dropdowns.scss; utility classes written out) ===== */
+/* div.crayons-header__menu.mx-1. Positioned box: on dev.to the menu's right edge lines up with the avatar button's */
+.crayons-header__menu { position: relative; margin: 0 4px; }
+@media (min-width: 640px) { .crayons-header__menu { perspective: 1000px; } }
+/* button.c-btn.c-btn--icon-alone.radius-full.p-1 (.c-btn values with --btn-* written out) */
+.member-menu-btn {
+  position: relative;
+  display: inline-block;
+  padding: 4px;                                   /* .p-1 (beats c-btn--icon-alone's 8px) */
+  border: none;
+  border-radius: 9999px;                          /* .radius-full */
+  background-color: transparent;                  /* --btn-bg */
+  font: inherit;
+  cursor: pointer;
+  transition: background-color cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.member-menu-btn:hover { background-color: rgba(64, 78, 211, 0.1); z-index: 1; }   /* --btn-bg-hover */
+/* span.crayons-avatar.crayons-avatar--l: 32px circle, grey behind a missing picture */
+.member-menu-btn .crayons-avatar { display: inline-block; position: relative; width: 32px; height: 32px; border-radius: 100%; overflow: hidden; vertical-align: middle; flex-shrink: 0; background-color: rgb(120, 118, 111); }
+.member-menu-btn .crayons-avatar__image { display: block; width: 100%; height: 100%; border-radius: 100%; }
+/* the dropdown: .crayons-dropdown.left-2.right-2.s:left-auto.inline-block.m:-mr-2.top-100. Always in the page,
+   shown by .showing on the parent (opacity/visibility + a small 3D tilt, header.scss) */
+.crayons-header__menu__dropdown {
+  position: absolute;
+  top: 100%;
+  left: auto;                                     /* .s:left-auto (desktop) */
+  right: 8px;                                     /* .right-2 */
+  display: inline-block;
+  margin-top: 4px;                                /* --su-1 */
+  margin-right: -8px;                             /* .m:-mr-2 */
+  padding: 8px;                                   /* --su-2 */
+  min-width: 250px;
+  width: max-content;
+  max-width: 360px;
+  z-index: 400;                                   /* --z-dropdown */
+  background: #fff;                               /* --card-bg */
+  color: rgb(55, 53, 47);                         /* --card-color */
+  box-shadow: rgba(0, 0, 0, 0.04) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 3px 6px, rgba(0, 0, 0, 0.04) 0px 9px 24px;  /* --shadow-1 */
+  border-radius: 8px;                             /* --radius-card */
+  text-align: left;
+  transform-style: preserve-3d;
+  transform-origin: top right;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+  transform: var(--dropdown-transform, translateY(4px) rotateX(-10deg));
+  opacity: var(--dropdown-opacity, 0);
+  visibility: var(--dropdown-visibility, hidden);
+}
+.crayons-header__menu.showing { --dropdown-transform: translateY(0) rotateX(0); --dropdown-opacity: 1; --dropdown-visibility: visible; }
+.crayons-header__menu__dropdown ul { margin: 0; padding: 0; list-style: none; }   /* ul.m-0 + ul[class] reset */
+/* li.border-0.border-b-1.border-solid.border-base-20.pb-2: the lines under the name and under Settings */
+.member-menu-divider { border-bottom: 1px solid #d6d6d7; padding-bottom: 8px; }
+.member-menu-profile { margin-bottom: 8px; }    /* .mb-2 */
+.member-menu-signout { padding-top: 8px; }      /* li.pt-2 */
+/* a.c-link.c-link--block */
+.member-menu-link {
+  position: relative;
+  display: flex;
+  max-width: 100%;
+  padding: 8px 16px;
+  border-radius: 6px;                             /* --radius */
+  background-color: transparent;                  /* --link-bg */
+  color: rgb(90, 88, 82);                         /* --link-color: grey-700 */
+  font: inherit;
+  text-decoration: none;
+  overflow-wrap: normal;
+  cursor: pointer;
+  transition: background-color cubic-bezier(0.2, 0, 0, 1) 150ms, color cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.member-menu-link:hover { background-color: rgba(64, 78, 211, 0.1); color: rgb(51, 62, 169); text-decoration: none; z-index: 1; }
+/* the name block: a.lh-tight > span.fw-medium.block + small.fs-s.opacity-75 */
+.member-menu-link--profile { line-height: 1.25; }
+.member-menu-name { display: block; font-weight: 500; }
+.member-menu-username { font-size: 0.875rem; opacity: 0.75; }
+
+/* /signout_confirm (Forem users/signout_confirm.html.erb) */
+.signout_confirm-wrapper { padding: calc(15% + 50px) 2% 30%; text-align: center; }
+.signout_confirm-wrapper h1 { margin: 0 0 8px; font-size: 1.5rem; }   /* h1.fs-2xl.mb-2 */
+.crayons-btn--l { --vertical-padding: var(--su-3); --horizontal-padding: var(--su-5); --with-icon-padding: var(--su-3); --icon-margin: var(--su-2); }

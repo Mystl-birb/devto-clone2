@@ -211,6 +211,30 @@ export const SettingsInputSchema = z.object({
   bio: z.string().max(200),
 });
 
+
+// ---- 21: dashboard + follows ----
+// The dashboard's settings live in the URL (?filter=draft&q=nest). .catch(x) = "missing or nonsense? use x"
+export const DashboardQuerySchema = z.object({
+  state: z.enum(['full', 'status']).catch('full'), // status = quickie posts
+  filter: z.enum(['all', 'published', 'draft']).catch('all'),
+  q: z.string().trim().max(128).catch(''),
+  sort: z.enum(['creation-desc', 'reactions-desc', 'comments-desc']).catch('creation-desc'), // Forem's own names
+});
+export type DashboardQuery = z.infer<typeof DashboardQuerySchema>;
+
+export const DashboardPostSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  slug: z.string(),
+  published: z.boolean(),
+  reactionsCount: z.number(),
+  commentsCount: z.number(),
+  createdAt: z.string(),
+});
+export type DashboardPost = z.infer<typeof DashboardPostSchema>;
+
+export const PersonSchema = z.object({ username: z.string(), name: z.string(), avatarUrl: z.string().nullable() });
+
 // Our whole API, described in one place.
 export const contract = c.router(
   {
@@ -538,6 +562,71 @@ export const contract = c.router(
         responses: {
           200: z.object({ username: z.string(), postIds: z.array(z.string()) }),
           401: z.object({ message: z.string() }),
+        },
+      },
+    },
+        dashboard: {
+      // GET /api/dashboard/counts: the numbers in the left menu
+      counts: {
+        method: 'GET',
+        path: '/dashboard/counts',
+        responses: {
+          200: z.object({
+            username: z.string(),
+            posts: z.number(),
+            followers: z.number(),
+            followingUsers: z.number(),
+          }),
+          401: z.object({ message: z.string() }),
+        },
+      },
+      // GET /api/dashboard/posts?filter=draft&q=nest: my posts + the totals
+      posts: {
+        method: 'GET',
+        path: '/dashboard/posts',
+        query: DashboardQuerySchema,
+        responses: {
+          200: z.object({
+            username: z.string(),
+            posts: z.array(DashboardPostSchema),
+            totals: z.object({ reactions: z.number(), comments: z.number() }),
+          }),
+          401: z.object({ message: z.string() }),
+        },
+      },
+      // GET /api/dashboard/people/followers or /following
+      people: {
+        method: 'GET',
+        path: '/dashboard/people/:list',
+        pathParams: z.object({ list: z.enum(['followers', 'following']) }),
+        responses: {
+          200: z.object({ people: z.array(PersonSchema) }),
+          401: z.object({ message: z.string() }),
+        },
+      },
+    },
+    follows: {
+      // GET /api/follows/:username: what is between me and them?
+      status: {
+        method: 'GET',
+        path: '/follows/:username',
+        pathParams: z.object({ username: z.string() }),
+        responses: {
+          200: z.object({ following: z.boolean(), followsMe: z.boolean() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+      // POST /api/follows { username, verb }
+      update: {
+        method: 'POST',
+        path: '/follows',
+        body: z.object({ username: z.string(), verb: z.enum(['follow', 'unfollow']) }),
+        responses: {
+          200: z.object({ following: z.boolean() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+          422: z.object({ message: z.string() }),
         },
       },
     },

@@ -1,6 +1,6 @@
 // Forem's icons for the settings page (app/assets/images/*.svg). The colour comes from CSS (fill: currentColor).
 type Props = { size: number };
-const icon = (d: string, viewBox = '0 0 24 24') =>
+export const icon = (d: string, viewBox = '0 0 24 24') =>
   function Icon({ size }: Props) {
     return (
       <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox={viewBox} aria-hidden="true">

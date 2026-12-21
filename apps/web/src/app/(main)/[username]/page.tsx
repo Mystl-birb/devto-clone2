@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getMe, serverApi } from '../../../lib/api';
 import { PostCard } from '../PostCard';
 import Link from 'next/link';
+import { FollowButton } from './FollowButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,6 +73,9 @@ export default async function ProfilePage({ params }: Props) {
   const [profile, me] = await Promise.all([getProfile(username), getMe()]);
   if (!profile) notFound();
   const isMe = me?.username === profile.username;
+    const api = await serverApi();
+  const followRes = isMe ? null : await api.follows.status({ params: { username } });
+  const follow = followRes?.status === 200 ? followRes.body : { following: false, followsMe: false };
 
   return (
     // dev.to puts the user's brand colour in --profile-brand-color (black unless they picked one; we don't store it)
@@ -89,9 +93,13 @@ export default async function ProfilePage({ params }: Props) {
                   <Link href="/settings" className="profile-btn">Edit profile</Link>
                 ) : (
                   <>
-                    <button type="button" className="profile-btn" aria-label={`Follow user: ${profile.name}`}>
-                      Follow
-                    </button>
+                    <FollowButton
+                      username={profile.username}
+                      name={profile.name}
+                      loggedIn={!!me}
+                      initialFollowing={follow.following}
+                      followsMe={follow.followsMe}
+                    />
                     <button type="button" className="profile-more-btn" aria-label="More options">
                       {MORE_ICON}
                     </button>

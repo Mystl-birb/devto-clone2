@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ReadingListCount } from './ReadingListCount';
 import { mainLinks, otherLinks, popularTags, socialLinks, type SidebarLink } from './sidebarData';
 
 // One menu row: icon + text. A real link if it has an href, otherwise a placeholder.
@@ -12,6 +13,7 @@ function SidebarItem({ link }: { link: SidebarLink }) {
         </span>
       )}
       {link.label}
+      {link.href === '/readinglist' && <ReadingListCount />}
     </>
   );
 

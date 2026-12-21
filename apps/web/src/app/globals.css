@@ -1103,25 +1103,25 @@ body:has(.registration-section) {
    already-matched home page can't shift. :where() = zero specificity, so dev.to's
    class rules below (.text-styles p, .highlight...) still win, like on dev.to. */
 .crayons-article,
-.comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page {
+.comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page, .tags-page, .tag-page {
   line-height: 1.5;                                   /* dev.to: html, body { line-height: 1.5 } */
   --ff-monospace: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, Courier, monospace;
 }
-:where(.crayons-article, .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page) :where(h1, h2, h3, h4, p, ul[class], ol[class], li, figure, figcaption, blockquote, dl, dd, pre) {
+:where(.crayons-article, .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page, .tags-page, .tag-page) :where(h1, h2, h3, h4, p, ul[class], ol[class], li, figure, figcaption, blockquote, dl, dd, pre) {
   margin: 0;
 }
-:where(.crayons-article, .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page) :where(pre, code, kbd, samp) {
+:where(.crayons-article, .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page, .tags-page, .tag-page) :where(pre, code, kbd, samp) {
   font-family: var(--ff-monospace);
   font-size: 1em;
 }
-:where(.crayons-article, .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page) :where(code) {
+:where(.crayons-article, .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page, .tags-page, .tag-page) :where(code) {
   background: rgba(0, 0, 0, 0.1);
   border-radius: 0.375rem;
   max-width: 100%;
   font-size: 80%;
   padding: 0.1em 0.25em;
 }
-:where(.crayons-article, .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page) :where(a) {
+:where(.crayons-article, .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page, .tags-page, .tag-page) :where(a) {
   color: var(--link-branded-color);
   text-decoration: none;
 }
@@ -1136,7 +1136,7 @@ body:has(.registration-section) {
 /* dev.to's design variables, as their values on a real article (light theme).
    Scoped to the article (and the comment edit/delete pages) so they can't affect the rest of our site. */
 .crayons-article,
-.comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page,
+.comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page, .tags-page, .tag-page,
 .signout_confirm-wrapper {
   --accent-brand: rgb(64, 78, 211);
   --accent-brand-darker: rgb(51, 62, 169);
@@ -1264,7 +1264,7 @@ body:has(.registration-section) {
 /* dev.to has a 640px step too (measured on #comments: padding 1.25rem, secondary text 1.125rem) */
 @media (min-width: 640px) {
   .crayons-article,
-  .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page {
+  .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page, .tags-page, .tag-page {
     --content-padding-x: 1.25rem;
     --content-padding-y: 1.25rem;
     --content-secondary-font-size: 1.125rem;
@@ -1272,7 +1272,7 @@ body:has(.registration-section) {
 }
 @media (min-width: 768px) {
   .crayons-article,
-  .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page {
+  .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page, .tags-page, .tag-page {
     --content-padding-x: 3rem;
     --content-padding-y: 2rem;
     --layout-padding: 0.5rem;
@@ -1280,7 +1280,7 @@ body:has(.registration-section) {
 }
 @media (min-width: 1024px) {
   .crayons-article,
-  .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page {
+  .comment-page, .notifications-page, .settings-page, .readinglist-page, .dashboard-page, .series-page, .manage-page, .tags-page, .tag-page {
     --content-font-size: 1.25rem;
     --content-padding-x: 4rem;
     --content-rhythm: 1.25rem;
@@ -6104,3 +6104,108 @@ button.dashboard-nav__link { width: 100%; border: none; background: transparent;
 
 .manage-tips { margin: 0 0 0 24px; padding: 0; list-style: decimal; }
 .manage-tips li { margin-bottom: 12px; color: var(--base-80); }
+
+/* ===== 23: tags (Forem tags/index, stories/tagged_articles/*, dashboards/_tag + tags.scss; measured on dev.to at 1440px) ===== */
+/* a #tag link; --tag-hex = the tag's own colour (missing = grey). Forem: prefix = the colour, hover = the colour at 10% */
+.tag-link[style] { --tag-prefix: var(--tag-hex); --tag-prefix-hover: var(--tag-hex); --tag-bg-hover: color-mix(in srgb, var(--tag-hex) 10%, transparent); }
+
+/* Follow = .c-btn.c-btn--primary, Hide = .c-btn. (Once followed, Follow becomes .crayons-btn--outlined.) */
+.tag-buttons { display: flex; gap: 8px; }
+.tag-btn { padding: 8px 16px; border: none; border-radius: 6px; background: transparent; color: rgb(75, 73, 67); font: inherit; line-height: 24px; text-align: center; cursor: pointer; }
+.tag-btn:hover { background: rgba(64, 78, 211, 0.1); color: rgb(51, 62, 169); }                 /* --btn-bg-hover, --btn-color-hover */
+.tag-btn--primary { background: var(--accent-brand); color: #fff; font-weight: 500; }
+.tag-btn--primary:hover { background: var(--accent-brand-darker); color: #fff; }
+
+/* ----- /tags ----- */
+.tags-page { display: grid; gap: 16px; max-width: 1380px; margin: 0 auto; padding: 16px; }
+.tags-header { display: flex; align-items: center; justify-content: space-between; }
+.tags-header .crayons-title { margin: 0; }
+.tags-actions { display: flex; }
+.tags-search { position: relative; width: 199px; height: 40px; }
+.tags-search input { display: block; width: 100%; height: 39px; padding: 6.5px 8px; border: 1px solid var(--form-border); border-radius: 6px; background: var(--form-bg); color: var(--body-color); font: inherit; line-height: 24px; outline: none; }
+.tags-search input::placeholder { color: var(--form-placeholder-color); }
+.tags-search input:hover { border-color: var(--form-border-hover); }
+.tags-search input:focus { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-halo); }
+.tags-search button { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 40px; height: 37px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: rgb(75, 73, 67); cursor: pointer; }
+.tags-search button:hover { background: rgba(64, 78, 211, 0.1); color: rgb(51, 62, 169); }
+.tags-search svg { fill: currentColor; }
+
+/* Trending / Most posts / A-Z, and "3 matching tags  Clear search" on the right */
+.tags-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; }
+.tags-tabs { display: flex; height: 54px; padding: 0; list-style: none; }
+.tags-tabs a { display: inline-flex; flex-direction: column; align-items: center; margin: 10px 4px 4px; padding: 8px; border-radius: 6px; color: var(--link-color); line-height: 24px; }
+.tags-tabs a::before { content: attr(data-text); height: 0; visibility: hidden; overflow: hidden; font-weight: 500; }   /* keeps the width when the text turns bold */
+.tags-tabs a:hover { background: rgba(64, 78, 211, 0.1); color: var(--accent-brand); }          /* --tab-bg-hover, --tab-color-hover */
+.tags-tabs a[aria-current] { color: var(--card-color); font-weight: 500; }
+.tags-found { display: flex; align-items: center; gap: 8px; color: var(--base-70); font-size: 14px; }
+
+.tags-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: -16px; padding-bottom: 12px; }
+.tag-card { display: flex; flex-direction: column; min-width: 0; height: 195px; padding: 16px 20px 20px; }
+.tag-card__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.tag-card__head h2 { margin-left: -8px; font-size: 16px; font-weight: 700; line-height: 24px; }
+.tag-card__head .tag-link { padding-block: 0; color: var(--tag-color); }
+.tag-card__head .tag-link:hover { color: var(--tag-color-hover); }
+.tag-card__head > span { color: var(--base-60); font-size: 12px; }
+.tag-card p, .dashboard-tag p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--base-70); font-size: 14px; line-height: 1.5; }
+.tag-card p { flex-shrink: 0; margin-bottom: 24px; }
+.tag-card__foot { display: flex; align-items: flex-end; justify-content: space-between; margin-top: auto; }
+.tag-card__foot img { width: 48px; height: 48px; }
+.tags-empty { padding: 64px; text-align: center; color: var(--base-70); }                       /* .p-9.align-center */
+.tags-empty p { margin-bottom: 12px; }
+
+/* ----- /t/:tag: the card on top ----- */
+.tag-top { max-width: 1380px; margin: 0 auto; padding: 16px; }
+.tag-header { margin-bottom: 16px; border: 1px solid rgba(55, 53, 47, 0.09); border-radius: 6px; background: var(--card-bg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); overflow: hidden; }
+.tag-header__cover { height: 48px; background-color: var(--tag-hex, var(--accent-brand)); background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, transparent 100%); }
+.tag-header__main { position: relative; display: flex; align-items: flex-start; gap: 20px; padding: 16px 24px 20px; }
+.tag-header__logo { z-index: 2; display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 80px; height: 80px; margin-top: -48px; padding: 12px; border: 1px solid rgba(55, 53, 47, 0.09); border-radius: 6px; background: var(--card-bg); }
+.tag-header__logo img { width: 100%; height: 100%; object-fit: contain; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.tag-header__logo img:hover { transform: rotate(0deg) scale(1.1) !important; }
+.tag-header__text { display: flex; flex: 1 1; flex-direction: column; gap: 4px; min-width: 0; }
+.tag-header__text h1 { margin: 0; color: var(--card-color); font-size: 24px; line-height: 1.2; }
+.tag-header__text h1 span { opacity: 0.5; }
+.tag-header__text p { max-width: 800px; color: var(--card-color-secondary); line-height: 1.5; }
+
+/* left column: Create Post, submission guidelines, older posts */
+.tag-sidebar { font-size: 14px; }
+.tag-sidebar .crayons-btn { display: block; width: 100%; margin-bottom: 16px; }
+.tag-sidebar section { margin-bottom: 16px; }
+.tag-sidebar section header { padding: 12px 16px; border-bottom: 1px solid var(--body-bg); }
+.tag-sidebar h3 { color: var(--base-90); font-size: 16px; font-weight: 700; line-height: 24px; }
+.tag-rules { padding: 16px; line-height: 21px; }
+.tag-older { margin-bottom: 32px; padding: 16px 16px 16px 0; color: var(--card-color-tertiary); font-family: var(--ff-monospace); font-weight: 700; }
+.tag-older hr { width: 200px; margin: 25px 0 15px; opacity: 0.3; }
+.tag-older > div { margin-bottom: 5px; font-size: 16px; font-weight: 500; }
+.tag-older a, .tag-older span { margin-right: -4px; padding: 4px; }
+
+/* above the posts: logged out a notice, logged in the capsule (tags.scss: .tag-feed-nav-capsule) */
+.tag-notice { padding: 16px; border-radius: var(--radius-auto); background: var(--card-bg); color: var(--card-color); }
+.tag-notice--top { margin-bottom: 8px; }
+.tag-notice--bottom { margin-top: 16px; }
+.tag-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tag-nav ul { display: flex; padding: 0; list-style: none; }
+.tag-nav .tag-capsule { gap: 4px; margin: 6px 0 3px; padding: 4px; border-radius: 9999px; background: var(--body-bg); box-shadow: 0 0 0 1px var(--base-20), 0 2px 5px rgba(0, 0, 0, 0.05); }
+.tag-capsule a { display: flex; align-items: center; gap: 8px; padding: 4px 16px; border-radius: 9999px; color: var(--base-70); transition: all 0.2s ease; }
+.tag-capsule a:hover { color: var(--base-90); }
+.tag-capsule a[aria-current] { background: var(--accent-brand); color: #fff; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+.tag-periods a { display: inline-flex; padding: 4px 12px; border-radius: 6px; color: var(--base-70); }
+.tag-periods a:hover { background: #fff; color: var(--accent-brand); }
+.tag-periods a[aria-current] { color: var(--base-100); font-weight: 700; }
+
+/* right column: the home page's side card, with the smaller title (.crayons-subtitle-3) and .fs-s links */
+.tag-side { font-size: 14px; line-height: 21px; }
+.tag-side .side-card-header h3 { font-size: 16px; line-height: 24px; }
+
+/* ----- /dashboard/following_tags ----- */
+.dashboard-grid--tags { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
+.dashboard-tag { display: flex; flex-direction: column; gap: 12px; min-height: 10rem; padding: 16px; overflow-wrap: anywhere; transition: box-shadow 150ms, border-color 150ms; }
+.dashboard-tag:hover, .dashboard-tag:focus-within { border-color: var(--base-20); box-shadow: var(--card-shadow-hover); }
+.dashboard-tag[aria-busy='true'] { opacity: 0.6; }
+.dashboard-tag__header, .dashboard-tag__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dashboard-tag h2 { font-size: 16px; font-weight: 650; line-height: 1.4; letter-spacing: -0.015em; }
+.dashboard-tag .tag-link { padding: 0; color: var(--base-90); font-size: 18px; white-space: normal; }
+.dashboard-tag__header > span { color: var(--base-70); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dashboard-tag__actions { margin-top: auto; padding-top: 4px; }
+.dashboard-page .dashboard-tag__follow { padding-inline: 12px; background: var(--dashboard-selection); color: var(--dashboard-accent); }
+.dashboard-page .dashboard-tag__follow:hover { border-color: currentColor; }
+.dashboard-row-menu .crayons-link svg { margin-right: 8px; vertical-align: middle; fill: currentColor; }

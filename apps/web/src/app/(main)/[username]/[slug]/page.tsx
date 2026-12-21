@@ -124,7 +124,7 @@ export default async function PostPage({ params, searchParams }: Props) {
                     <Link href={`${postUrl}/edit`} className="article-author-action" rel="nofollow">
                       Edit
                     </Link>
-                    {post.published && <a className="article-author-action">Manage</a>}
+                    {post.published && <Link href={`${postUrl}/manage`} className="article-author-action">Manage</Link>}
                     <a className="article-author-action">Stats</a>
                   </div>
                 )}

@@ -42,13 +42,14 @@ function autoGrow(el: HTMLTextAreaElement | null, exact = false) {
 }
 
 // initial = the post being edited (from /username/slug/edit). Missing = a brand-new post (/new).
-export function Editor({ initial }: { initial?: PostSource }) {
+// initialTag = the tag of the page you came from (/new/webdev)
+export function Editor({ initial, initialTag = '' }: { initial?: PostSource; initialTag?: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   // the last saved version (for /new: empty). The form starts from it, and "Revert" goes back to it.
   const saved = {
     title: initial?.title ?? '',
-    tags: initial?.tags.join(', ') ?? '',
+    tags: initial?.tags.join(', ') ?? initialTag,
     body: initial?.bodyMarkdown ?? '',
     cover: initial?.coverImageUrl ?? null,
   };

@@ -9,7 +9,7 @@ import { AUTH_COOKIE, AuthService } from '../auth/auth.service';
 // Our own page addresses: a user called "settings" would have a profile nobody can open
 const RESERVED = new Set([
   'admin', 'api', 'curated', 'dashboard', 'discover', 'following', 'latest', 'latest_less_filtered', 'login',
-  'new', 'notifications', 'readinglist', 'search', 'settings', 'signout_confirm', 'top',
+  'new', 'notifications', 'readinglist', 'search', 'settings', 'signout_confirm', 'top', 'tags'
 ]);
 
 // Only real http(s) addresses: a "javascript:..." link on your profile would run code for whoever clicks it (XSS)

@@ -11,20 +11,22 @@ import { PostCard } from './PostCard';
 export function InfiniteFeed({
   sort,
   period,
+  tag,
   firstPage,
   firstHasMore,
 }: {
   sort: FeedSort;
   period: TopPeriod;
+  tag?: string;
   firstPage: PostCardData[];
   firstHasMore: boolean;
 }) {
   const bottomRef = useRef<HTMLDivElement>(null); // an invisible box at the end of the list
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isError } = useInfiniteQuery({
-    queryKey: ['posts', 'feed', sort, period], // the cache "name": each tab (and Top range) has its own list
+    queryKey: ['posts', 'feed', sort, period, tag], // the cache "name": each tab (and Top range) has its own list
     queryFn: async ({ pageParam }) => {
-      const res = await browserApi.posts.list({ query: { page: pageParam, sort, period } });
+      const res = await browserApi.posts.list({ query: { page: pageParam, sort, period, tag } });
       if (res.status !== 200) throw new Error('Could not load posts'); // throwing = TanStack marks it as an error
       return res.body; // { posts, hasMore }
     },

@@ -20,12 +20,12 @@ export async function DashboardShell({ section, children }: { section: string; c
   const api = await serverApi();
   const res = await api.dashboard.counts();
   if (res.status !== 200) redirect('/login'); // logged out
-  const { username, posts, followers, followingUsers } = res.body;
+  const { username, posts, followers, followingUsers, followingTags } = res.body;
 
   // series, tags and orgs: nothing in our app creates them yet, so 0
   const items = [
     { label: 'Posts', href: '/dashboard', Icon: PostIcon, count: posts },
-    { label: 'Series', href: `/${username}/series`, Icon: SeriesIcon, count: 0 },
+    { label: 'Series', href: `/${username}/series`, Icon: SeriesIcon, count: followingTags },
     { label: 'Followers', href: '/dashboard/user_followers', Icon: GroupIcon, count: followers },
     { label: 'Following tags', href: '/dashboard/following_tags', Icon: TagIcon, count: 0, line: true }, // line above
     { label: 'Following users', href: '/dashboard/following_users', Icon: UserIcon, count: followingUsers },

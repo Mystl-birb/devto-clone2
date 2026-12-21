@@ -47,6 +47,19 @@ export const PostSchema = PostCardSchema.extend({
   bodyHtml: z.string(),
   published: z.boolean(), // false = a draft (the post page shows dev.to's "Unpublished Post" notice)
 });
+
+// A user's profile page (/:username): who they are, their numbers, and their posts
+export const ProfileSchema = z.object({
+  username: z.string(),
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+  joinedAt: z.string(), // ISO date: "Joined on Dec 15, 2026"
+  postsCount: z.number(), // published posts (Quickies too)
+  commentsCount: z.number(), // their comments still showing on published posts
+  posts: z.array(PostCardSchema), // full posts only, newest first
+});
+
+export type Profile = z.infer<typeof ProfileSchema>;
 export type Post = z.infer<typeof PostSchema>;
 // The 3 feed tabs. One list used by the API (to validate ?sort=) AND the website (to build the tabs)
 // A post as a plain link (sidebar lists): just enough to show the title and build the URL
@@ -140,6 +153,33 @@ export const CommentSourceSchema = z.object({
 
 const c = initContract();
 
+// ---- 18: notifications ----
+const NotificationUserSchema = z.object({ username: z.string(), name: z.string(), avatarUrl: z.string().nullable() });
+
+// "NotificationItem", not "Notification": the browser already has a global type called Notification
+export const NotificationItemSchema = z.object({
+  id: z.string(),
+  type: z.enum(['comment', 'reaction']),
+  read: z.boolean(),
+  notifiedAt: z.string(),
+  post: z.object({ title: z.string(), path: z.string() }),
+  comment: z
+    .object({
+      path: z.string(), // /user/post#comment-abc
+      bodyHtml: z.string(),
+      createdAt: z.string(),
+      author: NotificationUserSchema,
+      parent: z.object({ title: z.string(), path: z.string() }).nullable(), // a reply: "Re: <parent text>"
+    })
+    .nullable(), // null for reaction notifications
+  reactors: z.array(NotificationUserSchema), // newest first, each person once
+  categories: z.array(ReactionCategorySchema), // which reactions they used
+});
+export type NotificationItem = z.infer<typeof NotificationItemSchema>;
+
+export const NotificationFilterSchema = z.enum(['all', 'comments', 'posts']);
+export type NotificationFilter = z.infer<typeof NotificationFilterSchema>;
+
 // Our whole API, described in one place.
 export const contract = c.router(
   {
@@ -155,6 +195,15 @@ export const contract = c.router(
         method: 'GET',
         path: '/users/count',
         responses: { 200: z.object({ count: z.number() }) },
+      },
+        // GET /api/users/:username/profile (not /users/:username: "count" would look like a username)
+       profile: {
+        method: 'GET',
+        path: '/users/:username/profile',
+        responses: {
+          200: ProfileSchema,
+          404: z.object({ message: z.string() }),
+        },
       },
     },
         posts: {
@@ -391,6 +440,34 @@ export const contract = c.router(
           401: z.object({ message: z.string() }),
           403: z.object({ message: z.string() }),
           404: z.object({ message: z.string() }),
+        },
+      },
+    },
+        notifications: {
+      // GET /api/notifications?filter=comments
+      list: {
+        method: 'GET',
+        path: '/notifications',
+        query: z.object({ filter: NotificationFilterSchema.default('all') }),
+        responses: {
+          200: z.object({ notifications: z.array(NotificationItemSchema) }),
+          401: z.object({ message: z.string() }),
+        },
+      },
+      // GET /api/notifications/count: the red number on the bell (0 when logged out)
+      count: {
+        method: 'GET',
+        path: '/notifications/count',
+        responses: { 200: z.object({ count: z.number() }) },
+      },
+      // POST /api/notifications/reads: mark everything read (Forem's own URL)
+      read: {
+        method: 'POST',
+        path: '/notifications/reads',
+        body: c.noBody(),
+        responses: {
+          200: z.object({ ok: z.boolean() }),
+          401: z.object({ message: z.string() }),
         },
       },
     },

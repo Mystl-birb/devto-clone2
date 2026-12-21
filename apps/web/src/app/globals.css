@@ -1103,25 +1103,25 @@ body:has(.registration-section) {
    already-matched home page can't shift. :where() = zero specificity, so dev.to's
    class rules below (.text-styles p, .highlight...) still win, like on dev.to. */
 .crayons-article,
-.comment-page {
+.comment-page, .notifications-page {
   line-height: 1.5;                                   /* dev.to: html, body { line-height: 1.5 } */
   --ff-monospace: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, Courier, monospace;
 }
-:where(.crayons-article, .comment-page) :where(h1, h2, h3, h4, p, ul[class], ol[class], li, figure, figcaption, blockquote, dl, dd, pre) {
+:where(.crayons-article, .comment-page, .notifications-page) :where(h1, h2, h3, h4, p, ul[class], ol[class], li, figure, figcaption, blockquote, dl, dd, pre) {
   margin: 0;
 }
-:where(.crayons-article, .comment-page) :where(pre, code, kbd, samp) {
+:where(.crayons-article, .comment-page, .notifications-page) :where(pre, code, kbd, samp) {
   font-family: var(--ff-monospace);
   font-size: 1em;
 }
-:where(.crayons-article, .comment-page) :where(code) {
+:where(.crayons-article, .comment-page, .notifications-page) :where(code) {
   background: rgba(0, 0, 0, 0.1);
   border-radius: 0.375rem;
   max-width: 100%;
   font-size: 80%;
   padding: 0.1em 0.25em;
 }
-:where(.crayons-article, .comment-page) :where(a) {
+:where(.crayons-article, .comment-page, .notifications-page) :where(a) {
   color: var(--link-branded-color);
   text-decoration: none;
 }
@@ -1136,7 +1136,7 @@ body:has(.registration-section) {
 /* dev.to's design variables, as their values on a real article (light theme).
    Scoped to the article (and the comment edit/delete pages) so they can't affect the rest of our site. */
 .crayons-article,
-.comment-page,
+.comment-page, .notifications-page,
 .signout_confirm-wrapper {
   --accent-brand: rgb(64, 78, 211);
   --accent-brand-darker: rgb(51, 62, 169);
@@ -1264,7 +1264,7 @@ body:has(.registration-section) {
 /* dev.to has a 640px step too (measured on #comments: padding 1.25rem, secondary text 1.125rem) */
 @media (min-width: 640px) {
   .crayons-article,
-  .comment-page {
+  .comment-page, .notifications-page {
     --content-padding-x: 1.25rem;
     --content-padding-y: 1.25rem;
     --content-secondary-font-size: 1.125rem;
@@ -1272,7 +1272,7 @@ body:has(.registration-section) {
 }
 @media (min-width: 768px) {
   .crayons-article,
-  .comment-page {
+  .comment-page, .notifications-page {
     --content-padding-x: 3rem;
     --content-padding-y: 2rem;
     --layout-padding: 0.5rem;
@@ -1280,7 +1280,7 @@ body:has(.registration-section) {
 }
 @media (min-width: 1024px) {
   .crayons-article,
-  .comment-page {
+  .comment-page, .notifications-page {
     --content-font-size: 1.25rem;
     --content-padding-x: 4rem;
     --content-rhythm: 1.25rem;
@@ -5459,6 +5459,9 @@ div.highlight .highlight {
    components/header.scss, navigation.scss, dropdowns.scss; utility classes written out) ===== */
 /* div.crayons-header__menu.mx-1. Positioned box: on dev.to the menu's right edge lines up with the avatar button's */
 .crayons-header__menu { position: relative; margin: 0 4px; }
+/* logged in: dev.to has no gap here, each item brings its own margin (Create Post mr-2, bell and avatar mx-1) */
+.header-right:has(> .crayons-header__menu) { gap: 0; margin-right: 0; }
+.header-right:has(> .crayons-header__menu) > .btn { margin-right: 8px; }
 @media (min-width: 640px) { .crayons-header__menu { perspective: 1000px; } }
 /* button.c-btn.c-btn--icon-alone.radius-full.p-1 (.c-btn values with --btn-* written out) */
 .member-menu-btn {
@@ -5534,3 +5537,217 @@ div.highlight .highlight {
 .signout_confirm-wrapper { padding: calc(15% + 50px) 2% 30%; text-align: center; }
 .signout_confirm-wrapper h1 { margin: 0 0 8px; font-size: 1.5rem; }   /* h1.fs-2xl.mb-2 */
 .crayons-btn--l { --vertical-padding: var(--su-3); --horizontal-padding: var(--su-5); --with-icon-padding: var(--su-3); --icon-margin: var(--su-2); }
+
+/* ===== 17: profile page /:username (Forem views/profile.scss + the live dev.to page, measured at 1280px) ===== */
+/* div.brand-bg: a 128px band in the user's brand colour behind the top of the card (dev.to: black by default) */
+.brand-bg { background: linear-gradient(180deg, var(--profile-brand-color) 128px, transparent 128px); }
+/* .crayons-layout.crayons-layout--limited-l.pt-7.m:pt-9 */
+.profile-layout { display: grid; gap: 16px; max-width: 1024px; margin: 0 auto; padding: 64px 16px 16px; box-sizing: border-box; }
+/* header.profile-header.crayons-card.mt-2 */
+.profile-header {
+  margin-top: 8px;
+  background: #fff;
+  border-radius: max(0px, min(8px, calc((100vw - 4px - 100%) * 9999))) / 8px;
+  box-shadow: rgba(55, 53, 47, 0.07) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 1px 2px 0px;
+  text-align: center;
+}
+/* the avatar pokes 64px above the card */
+.profile-header__top { position: relative; margin: -64px 0 12px; padding: 0 24px; }
+/* span.crayons-avatar.crayons-avatar--3xl: 128px, an 8px ring in the brand colour */
+.profile-avatar { display: inline-block; position: relative; width: 128px; height: 128px; padding: 8px; box-sizing: border-box; border-radius: 100%; overflow: hidden; vertical-align: middle; background-color: var(--profile-brand-color); }
+.profile-avatar img { display: inline-block; width: 112px; height: 112px; border-radius: 100%; }
+/* Follow / Edit profile, top right of the card */
+.profile-header__actions { position: absolute; top: 64px; left: 0; right: 0; display: flex; justify-content: flex-end; padding: 24px 24px 0 0; }
+/* .crayons-btn (primary), measured: 40px tall */
+.profile-btn {
+  display: block;
+  padding: 7px 15px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: rgb(64, 78, 211);
+  color: rgb(249, 249, 249);
+  box-shadow: rgba(0, 0, 0, 0.05) 0px 1px 3px 0px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.profile-btn:hover { background: rgb(51, 62, 169); box-shadow: rgba(0, 0, 0, 0.05) 0px 2px 5px; }   /* --button-primary-bg-hover */
+/* "...": .crayons-btn.crayons-btn--ghost-dimmed.crayons-btn--icon in div.ml-2 */
+.profile-more-btn { margin-left: 8px; padding: 8px; border: none; border-radius: 6px; background: transparent; color: #717171; cursor: pointer; line-height: 0; }
+.profile-more-btn svg { fill: currentColor; }
+.profile-more-btn:hover { background: rgba(0, 0, 0, 0.035); color: #090909; }   /* --button-ghost-dimmed-color-hover = base-100 */
+.profile-header__details { padding: 24px; }
+/* div.js-username-container.mb-2 > h1.crayons-title.lh-tight */
+.profile-name-wrap { margin-bottom: 8px; }
+.profile-name { display: inline-flex; margin: 0; font-size: 30px; font-weight: 700; line-height: 1.25; color: #090909; }
+/* the "Joined on" row: .profile-header__meta + __item */
+.profile-header__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; margin-bottom: 8px; font-size: 14px; line-height: 21px; color: #717171; }
+.profile-header__meta__item { display: flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 4px 12px; }
+.profile-header__meta__item svg { display: block; margin-right: 8px; fill: currentColor; }
+
+/* below the card: .crayons-layout--2-cols--1-2 (sidebar 1/3, posts 2/3) */
+.profile-columns { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; max-width: 1024px; margin: 0 auto; padding: 0 16px 16px; box-sizing: border-box; }
+.profile-sidebar { display: grid; gap: 16px; align-content: start; }
+/* div.crayons-card.crayons-card--secondary.p-4: "N posts published" ... */
+.profile-stats {
+  padding: 16px;
+  background: #fff;
+  color: rgb(90, 88, 82);
+  border-radius: max(0px, min(8px, calc((100vw - 4px - 100%) * 9999))) / 8px;
+  box-shadow: rgba(55, 53, 47, 0.07) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 1px 2px 0px;
+}
+.profile-stat { display: flex; align-items: center; margin-bottom: 16px; }   /* .flex.items-center.mb-4 */
+.profile-stat:last-child { margin-bottom: 0; }
+.profile-stat svg { display: block; margin-right: 12px; fill: rgb(138, 138, 138); }   /* .mr-3.color-base-50 */
+
+/* ===== 18: notifications (Forem notifications/*.html.erb, views/notifications.scss, components/indicators.scss,
+   crayons layout rules from dev.to's crayons.css, resolved at desktop width >= 1024px) ===== */
+/* the bell: a.c-link.c-link--icon-alone.c-link--block.mx-1 (8px padding, 40px square) */
+.notifications-bell {
+  position: relative;
+  display: flex;
+  margin: 0 4px;
+  padding: 8px;
+  border-radius: 6px;
+  color: rgb(90, 88, 82);                        /* --link-color */
+  transition: background-color cubic-bezier(0.2, 0, 0, 1) 150ms, color cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+/* you are on the notifications page: .c-link[aria-current='page'] (--link-current-bg: grey-200, -color: grey-900) */
+.notifications-bell[aria-current='page'] { background-color: rgb(242, 242, 239); color: rgb(55, 53, 47); }
+.notifications-bell:hover { background-color: rgba(64, 78, 211, 0.1); color: rgb(51, 62, 169); z-index: 1; }
+.notifications-bell svg { display: block; fill: currentColor; }
+/* span.c-indicator.c-indicator--danger: the red unread count, on the bell's top right corner */
+.notifications-count {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  display: inline-block;
+  min-width: 8px;
+  padding: 4px;
+  border-radius: 6px;
+  background: rgb(220, 38, 38);                  /* --indicator-danger-bg: red-600 */
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;                    /* --header-bg */
+}
+
+/* main.crayons-layout.crayons-layout--header-inside.crayons-layout--limited-l.crayons-layout--2-cols */
+.notifications-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  grid-template-rows: min-content 1fr;
+  gap: 16px;                                     /* --layout-gap; also between the title and the rows (from 768px) */
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 16px;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+/* header.crayons-page-header: spans both columns, no padding inside the layout */
+.notifications-header { grid-column: 1 / span 2; display: flex; align-items: center; justify-content: space-between; width: 100%; }
+/* h1.crayons-title */
+.notifications-title { display: inline-flex; align-items: center; min-height: 40px; margin: 0; color: #090909; font-size: 1.875rem; font-weight: 700; line-height: 1.5; }
+/* a.crayons-btn.crayons-btn--ghost "Settings" (placeholder) */
+.notifications-settings {
+  background: transparent;                       /* --button-ghost-bg; ours is a <button>: drop the browser's grey */
+  font: inherit;
+  padding: 7px 15px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #3d3d3d;                                /* --button-ghost-color: base-80 */
+  font-weight: 500;
+  line-height: 24px;
+  cursor: pointer;
+  transition: all cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.notifications-settings:hover { background: rgba(0, 0, 0, 0.035); color: #090909; }
+/* nav.hidden.m:block.pt-4 > a.crayons-link.crayons-link--block (8px padding from 640px) */
+.notifications-nav { padding-top: 16px; }
+.notifications-nav a {
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  border-radius: 6px;
+  color: rgb(90, 88, 82);                        /* --link-color */
+  transition: background cubic-bezier(0.2, 0, 0, 1) 150ms, color cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+.notifications-nav a:hover { color: rgb(51, 62, 169); }
+.notifications-nav a:hover:not(.crayons-link--current) { background: rgba(64, 78, 211, 0.1); }
+.notifications-nav a.crayons-link--current { font-weight: 500; color: #090909; background: #fff; }   /* --link-*-current */
+
+/* div.mb-2.spec-notification(.unseen) > div.crayons-card.notification */
+.spec-notification { margin-bottom: 8px; }
+.notification {
+  --unseen-border-width: 0px;
+  --padding: 20px;                               /* --su-5 from 768px */
+  display: flex;
+  padding: var(--padding);
+  padding-left: calc(var(--padding) - var(--unseen-border-width));
+  color: #3d3d3d;                                /* --base-80 */
+  background: #fff;
+  border-radius: max(0px, min(8px, calc((100vw - 4px - 100%) * 9999))) / 8px;
+  box-shadow: rgba(55, 53, 47, 0.07) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 1px 2px 0px;
+}
+/* not read yet: a blue bar on the left (8px from 1024px) */
+.unseen .notification { --unseen-border-width: 8px; border-left: var(--unseen-border-width) solid rgb(64, 78, 211); }
+.notification__content { flex: 1 auto; min-width: 0; padding-left: 16px; }
+.notification__content img { vertical-align: bottom; }
+.notification-avatars { position: relative; flex-shrink: 0; align-self: flex-start; }   /* .relative.self-start(.shrink-0) */
+/* a.crayons-avatar.crayons-avatar--l.m:crayons-avatar--xl: 48px */
+.notification-avatar { display: inline-block; position: relative; width: 48px; height: 48px; border-radius: 100%; overflow: hidden; vertical-align: middle; flex-shrink: 0; background-color: rgb(120, 118, 111); }
+.notification-avatar img { display: inline-block; width: 100%; height: 100%; border-radius: 100%; vertical-align: bottom; }
+/* two reactors: a 32px avatar (mr-4) + the second one overlapping its corner (-right-1 -bottom-3, 2px white ring) */
+.notification-avatar--small { width: 32px; height: 32px; }
+.notification-avatars .notification-avatar--small:first-child { margin-right: 16px; }
+.notification-avatar--second { position: absolute; right: -4px; bottom: -12px; border: 2px solid #fff; }
+/* the names and the title: a.crayons-link.fw-bold */
+.notification-link { color: rgb(90, 88, 82); font-weight: 700; }
+.notification-link:hover { color: rgb(51, 62, 169); }
+/* header.mb-4 > h2.fs-base.fw-normal + p.lh-tight > a.crayons-link.fs-s.crayons-link--secondary (time ago) */
+.notification-head { margin-bottom: 16px; }
+.notification-head h2 { margin: 0; font-size: 16px; font-weight: 400; }
+.notification-head p { line-height: 1.25; }
+.notification-time { color: #717171; font-size: 14px; }   /* --link-color-secondary: base-60 */
+.notification-time:hover { color: rgb(51, 62, 169); }
+/* "Re: <parent comment>": a.crayons-link.notification__reply-title (dev.to's --base-a5 is undefined: no background) */
+.notification__reply-title {
+  display: inline-block;
+  max-width: 85%;
+  margin-bottom: -8px;
+  padding: 8px 12px 16px;
+  border-radius: 6px 6px 0 0;
+  color: rgb(90, 88, 82);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.notification__reply-title-re { font-weight: 400; opacity: 0.5; }   /* span.fw-normal.opacity-50 */
+/* the comment itself: div.crayons-card.notification__preview > div.text-styles.text-styles--tertiary */
+.notification__preview {
+  position: relative;
+  padding: 4px;
+  background: #fff;
+  border-radius: max(0px, min(8px, calc((100vw - 4px - 100%) * 9999))) / 8px;
+  box-shadow: rgba(55, 53, 47, 0.07) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 1px 2px 0px;
+}
+.notification__preview__inner { padding: 12px 12px 16px; }
+.text-styles--tertiary { font-size: 1rem; }      /* --content-tertiary-font-size = --fs-base */
+/* footer.comment-actions > div.notification__actions: Like, Reply, View, Subscribe */
+.notification__actions { display: flex; padding-top: 4px; border-top: 1px solid var(--base-10); }
+.notification__actions .crayons-btn { display: inline-flex; margin-right: 4px; }
+.notification__actions svg { fill: currentColor; }
+.notification__actions .notification-subscribe { margin-left: auto; margin-right: 0; }
+/* reactions: span.inline-block.py-1 around the sentence, then the reaction pictures (img.reaction-image.mx-1.my-1) */
+.notification-reacted { display: inline-block; padding: 4px 0; }
+.notification .reaction-image { margin: 4px; }
+.notification-reaction { display: inline-block; }   /* span.crayons-hover-tooltip.inline-block: the picture + its name on hover */
+.notification__content--reaction { padding-top: 8px; }   /* .notification__content.pt-2 */

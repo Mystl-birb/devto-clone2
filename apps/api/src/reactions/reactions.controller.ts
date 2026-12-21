@@ -77,6 +77,26 @@ export class ReactionsController {
         ...(counted ? [this.prisma.post.update({ where: { id: post.id }, data: { reactionsCount: change } })] : []),
       ]);
 
+      // 18: ONE "reacted to your post" notification per post (Forem Reactions::Send aggregates them). Saves don't notify.
+      if (counted && post.authorId !== user.id) {
+        const where = { userId: post.authorId, postId: post.id, type: 'reaction' as const };
+        const notification = await this.prisma.notification.findFirst({ where, select: { id: true } });
+        if (!existing) {
+          // a new reaction: unread again and back on top
+          if (notification) {
+            await this.prisma.notification.update({ where: { id: notification.id }, data: { read: false, notifiedAt: new Date() } });
+          } else {
+            await this.prisma.notification.create({ data: where });
+          }
+        } else if (notification) {
+          // a removed reaction: if no one else's reactions are left, the notification goes too
+          const left = await this.prisma.reaction.count({
+            where: { postId: post.id, category: { not: 'readinglist' }, userId: { not: post.authorId } },
+          });
+          if (left === 0) await this.prisma.notification.delete({ where: { id: notification.id } });
+        }
+      }
+
       return { status: 200, body: { result: existing ? 'destroy' : 'create', category: body.category } };
     });
   }

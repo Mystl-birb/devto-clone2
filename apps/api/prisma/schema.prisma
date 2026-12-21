@@ -31,6 +31,8 @@ model User {
   reactions Reaction[]                      // everything this user reacted to / saved
   comments  Comment[]                       // everything this user commented
   commentReactions CommentReaction[]        // the comments this user liked
+  notifications Notification[]
+
 }
 model Post {
   id            String   @id @default(cuid())
@@ -52,6 +54,7 @@ model Post {
   authorId      String                        // the foreign key: which user wrote it
   reactions     Reaction[]
   comments  Comment[]                       // everything this user commented
+  notifications Notification[]
 
   @@index([createdAt])                        // makes "newest first" fast
   @@index([reactionsCount])                   // makes "Top" (most reactions first) fast
@@ -106,6 +109,7 @@ model Comment {
   parent       Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade) // comment deleted -> its replies too
   parentId     String?
   replies      Comment[] @relation("Replies")  // the other side of "parent": the answers to this comment
+  notifications Notification[]
 
   @@index([postId])                           // makes "all comments of this post" fast
 }
@@ -122,4 +126,25 @@ model CommentReaction {
 
   @@unique([userId, commentId])   // one like per person per comment: clicking again removes it
   @@index([commentId])
+}
+
+// 18: one row = one bell entry. userId = who RECEIVES it.
+enum NotificationType {
+  comment
+  reaction
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  type       NotificationType
+  read       Boolean          @default(false)
+  notifiedAt DateTime         @default(now()) // a new reaction moves an old reaction notification back to the top
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId     String
+  comment    Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade) // only for type comment
+  commentId  String?
+
+  @@index([userId, notifiedAt]) // "my notifications, newest first"
 }

@@ -56,6 +56,7 @@ export function useReactions(postId: string, loggedIn: boolean) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['readingListIds'] });
     },
   });
 

@@ -521,6 +521,26 @@ export const contract = c.router(
         },
       },
     },
+        readingList: {
+      // GET /api/readinglist: the posts I saved, newest save first
+      list: {
+        method: 'GET',
+        path: '/readinglist',
+        responses: {
+          200: z.object({ posts: z.array(PostCardSchema) }),
+          401: z.object({ message: z.string() }),
+        },
+      },
+      // GET /api/readinglist/ids: only the ids, so every feed card knows if it's saved
+      ids: {
+        method: 'GET',
+        path: '/readinglist/ids',
+        responses: {
+          200: z.object({ username: z.string(), postIds: z.array(z.string()) }),
+          401: z.object({ message: z.string() }),
+        },
+      },
+    },
   },
   { pathPrefix: '/api' }, // every path starts with /api
 );

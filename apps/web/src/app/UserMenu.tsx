@@ -66,7 +66,7 @@ export function UserMenu({ name, username, avatarUrl }: Props) {
         <ul id="crayons-header__menu__dropdown__list">
           <li className="member-menu-divider member-menu-profile">
             {/* the profile page isn't built yet */}
-            <a ref={firstLinkRef} href={`/${username}`} onClick={stay} id="first-nav-link" className="member-menu-link member-menu-link--profile">
+            <a ref={firstLinkRef} href={`/${username}`} id="first-nav-link" className="member-menu-link member-menu-link--profile">
               <div>
                 <span className="member-menu-name">{name}</span>
                 <small className="member-menu-username">@{username}</small>

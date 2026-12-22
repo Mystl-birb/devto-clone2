@@ -58,7 +58,16 @@ export function Editor({ initial, initialTag = '' }: { initial?: PostSource; ini
   const [tags, setTags] = useState(saved.tags);
   const [body, setBody] = useState(saved.body);
   const [cover, setCover] = useState<string | null>(saved.cover); // the cover image's URL
-  const edited = title !== saved.title || tags !== saved.tags || body !== saved.body || cover !== saved.cover; // computed, not stored
+  // dev.to (articleForm.jsx toggleEdit): the first change turns "edited" on and it stays on, even if you
+  // type the old text back by hand. Only Revert turns it off again (saving leaves the page anyway).
+  const [edited, setEdited] = useState(false);
+  // each field's change goes through change(): store the new value and mark the form edited
+  function change<T>(set: (value: T) => void) {
+    return (value: T) => {
+      set(value);
+      setEdited(true);
+    };
+  }
   const { snacks, addSnack, removeSnack } = useSnackbar(); // upload error messages
   const [focused, setFocused] = useState<Field | null>(null); // which tips card to show
   const [mode, setMode] = useState<'edit' | 'preview'>('edit'); // the Edit / Preview tabs
@@ -102,6 +111,7 @@ export function Editor({ initial, initialTag = '' }: { initial?: PostSource; ini
     setTags(saved.tags);
     setBody(saved.body);
     setCover(saved.cover);
+    setEdited(false); // dev.to: back to the last save, so the Revert button goes away
     setFocused(null);
   }
 
@@ -217,7 +227,7 @@ export function Editor({ initial, initialTag = '' }: { initial?: PostSource; ini
       ) : (
         <div className="editor-content">
           <div className="editor-top">
-            <CoverImage url={cover} onChange={setCover} mobile={mobile} onInvalid={addSnack} />
+            <CoverImage url={cover} onChange={change(setCover)} mobile={mobile} onInvalid={addSnack} />
             <div className="editor-title-wrap">
               <textarea
                 ref={titleRef}
@@ -228,11 +238,11 @@ export function Editor({ initial, initialTag = '' }: { initial?: PostSource; ini
                 aria-label="Post Title"
                 placeholder="New post title here..."
                 value={title}
-                onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))} // a title is one line
+                onChange={(e) => change(setTitle)(e.target.value.replace(/\n/g, ' '))} // a title is one line
                 onFocus={() => setFocused('title')}
               />
             </div>
-            <TagsField value={tags} onChange={setTags} onFocus={() => setFocused('tags')} />
+            <TagsField value={tags} onChange={change(setTags)} onFocus={() => setFocused('tags')} />
           </div>
 
           <div className="editor-body">
@@ -245,7 +255,7 @@ export function Editor({ initial, initialTag = '' }: { initial?: PostSource; ini
               aria-label="Post Content"
               placeholder="Write your post content here..."
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => change(setBody)(e.target.value)}
               onKeyDown={onBodyKeyDown}
               onFocus={() => setFocused('body')}
             />

@@ -90,7 +90,7 @@ main {
   position: relative;
   flex: 1;          /* take the free space...      */
   max-width: 680px; /* ...but never wider than 680 */
-  height: 39px;     /* measured */
+                    /* no fixed height: as tall as the input, like dev.to's form */
 }
 
 @media (min-width: 768px) {
@@ -100,10 +100,12 @@ main {
 /* the input simply fills the wrapper */
 .search {
   width: 100%;
-  height: 39px;     /* measured */
+  height: auto;     /* dev.to: no fixed height = 24px line + 6.5px padding + border (39px at 100%, 39.67px at 150%) */
+  line-height: 24px;
   box-sizing: border-box; /* padding + border INSIDE the 100%, not added on top */
-  padding: 6.5px 142px 6.5px 40px; /* left: room for icon, right: room for Algolia text */
-  border: 1px solid rgb(242, 242, 239);
+  padding: 6.5px 142px 6.5px 41px; /* left: room for icon (41: 1px more, matched by eye with the user), right: room for Algolia text */
+  border: 1.5px solid rgb(242, 242, 239); /* dev.to .crayons-textfield { --border-width: 1.5px }: Chrome draws it in whole
+                                          screen pixels, so 1px at 100% zoom but 2 pixels at 150% (the "shading") */
   border-radius: 6px;
   font: inherit;
   color: inherit;
@@ -111,26 +113,38 @@ main {
 }
 
 .search {
-  /* animate these 2 properties whenever they change */
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);   /* .crayons-textfield: all var(--transition-props) */
 }
 
+/* .crayons-textfield:hover (measured logged in on dev.to) */
+.search:hover { border-color: rgb(227, 227, 224); }
+/* .crayons-textfield:focus, measured logged in: --focus border + 3px --focus-halo ring */
 .search:focus {
-  outline: none;                              /* remove the browser's orange outline */
-  border-color: rgb(64, 78, 211);             /* TODO confirm */
-  box-shadow: 0 0 0 1px rgb(64, 78, 211),     /* thin solid ring = thicker border look */
-              0 0 0 4px rgba(64, 78, 211, 0.2); /* soft wide halo   TODO confirm */
-} 
-
-/* dev.to: svg.crayons-icon inside a button at left 1px + padding 8px = 9px; fill: currentColor */
-.search-icon {
-  position: absolute;
-  left: 9px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: rgb(75, 73, 67);   /* measured (dev.to --base-80) */
-  pointer-events: none;
+  outline: none;                              /* remove the browser's own focus outline */
+  border-color: rgb(64, 78, 211);
+  box-shadow: rgba(64, 78, 211, 0.18) 0 0 0 3px;
 }
+
+/* dev.to button.c-btn.c-btn--icon-alone.absolute.inset-px.right-auto: 1px inside the box on top, left and bottom
+   (40x37), padding 0 8px, radius 6px; hover = a light indigo tint (--link-bg-hover) + darker indigo icon */
+.search-btn {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 1px;
+  display: block;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(75, 73, 67);   /* measured (dev.to --base-80) */
+  cursor: pointer;
+}
+.search-btn:hover {
+  background: rgba(64, 78, 211, 0.1);
+  color: rgb(51, 62, 169);
+}
+.search-icon { display: block; }   /* the svg inherits the button's colour (fill="currentColor") */
 
 /* dev.to a.crayons-header--search-brand-indicator: a block, text + inline svg */
 .search-powered {
@@ -187,6 +201,8 @@ main {
   color: rgb(51, 62, 169);
 }
 .btn-outline {
+  height: 39.5px;                  /* matched by eye with the user: 0.5px taller than before, growing at the bottom only... */
+  margin-top: 0.5px;               /* ...the header centres its items, so this keeps the top edge at 8.5px */
   color: #404ed3;
   border-color: #404ed3;
   font-weight: 500;
@@ -265,22 +281,20 @@ body:has(.registration-section) {
   text-decoration: none;
   line-height: 21px;
 }
-/* dev.to centers the text in the space RIGHT of the icon (not on the whole button) */
+/* dev.to span.w-100: 100% wide next to the 24px icon, so the row overflows by 24px and flexbox shrinks both
+   (the icon to 22.9px); the text is centred in what's left, right of the icon */
 .registration-button span {
-  flex: 1;
+  width: 100%;
+  min-width: 0;
 }
-/* our icon files fill the whole 24px box; dev.to's logos have padding inside it.
-   padding shrinks the drawn logo to dev.to's measured size (box stays 24x24). */
+/* the icon files are dev.to's own svgs (public/icon-*.svg). On dev.to the 100%-wide text squeezes the 24px icon
+   box to 22.9px and the drawing scales down with it: min-width 0 lets ours shrink the same way */
 .registration-button img {
-  flex-shrink: 0;
+  display: block;
+  min-width: 0;
 }
-.registration-button img[src$="icon-apple.svg"],
-.registration-button img[src$="icon-github.svg"] { padding: 2px; }   /* 24px -> 20px */
-.registration-button img[src$="icon-google.svg"],
-.registration-button img[src$="icon-x.svg"],
-.registration-button img[src$="icon-email.svg"] { padding: 1px; }    /* -> 18 / 22 / 20px */
 .registration-button:hover {
-  background: rgba(0, 0, 0, 0.035); 
+  background: rgb(247, 247, 245);   /* measured on dev.to/enter: --card-tertiary-bg */
 }
 .registration-terms {
   margin: 24px 0 0;                
@@ -307,10 +321,87 @@ body:has(.registration-section) {
 
 .registration-login {
   margin: 0;
+  padding-bottom: 24px;              /* .pb-6 */
   font-size: 16px;
   font-weight: 400;
   color: rgb(36,36,36);       
 }
+/* ----- the log-in view (dev.to/enter, measured logged out at 1280px) ----- */
+/* div.registration__hr-container: a 1px line with "OR" on a white box in its middle */
+.registration-hr-container { position: relative; margin: 32px 0; }
+.registration-hr-container .registration-divider { margin: 0; }
+.registration-hr-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 16px;
+  background: #fff;
+  color: rgb(55, 53, 47);
+  font-size: 14px;
+  line-height: 21px;
+}
+/* form#new_user: .crayons-field.mb-3 rows */
+.login-form { text-align: left; }
+.login-field { display: flex; flex-direction: column; margin-bottom: 12px; }
+.login-field label { color: rgb(55, 53, 47); font-size: 16px; font-weight: 500; line-height: 24px; }   /* .crayons-field__label */
+.login-field input {                 /* .crayons-textfield */
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6.5px 8px;                /* calc(0.5em - 1.5px) 0.5em */
+  border: 1.5px solid rgb(242, 242, 239);   /* --border-width: 1.5px (1px at 100% zoom, 2 screen pixels at 150%) */
+  border-radius: 6px;
+  background: #fff;
+  color: rgb(55, 53, 47);
+  font: inherit;
+  line-height: 24px;
+  transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+.login-field input:hover { border-color: rgb(227, 227, 224); }
+.login-field input:focus { outline: none; border-color: rgb(64, 78, 211); box-shadow: rgba(64, 78, 211, 0.18) 0 0 0 3px; }
+/* .crayons-field.flex.flex-row.items-center.justify-between.mb-3 */
+.login-remember { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.login-remember label { color: rgb(55, 53, 47); font-size: 16px; font-weight: 400; line-height: 24px; }   /* .crayons-field__label.fw-normal */
+.login-remember a { display: block; margin: 0; color: rgb(64, 78, 211); text-decoration: none; }   /* no hover change on dev.to */
+.login-checkbox {                    /* .crayons-checkbox: 18px box, ticked = brand colour + white tick */
+  appearance: none;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  vertical-align: middle;
+  border: 1.5px solid rgb(242, 242, 239);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+.login-checkbox:hover { border-color: rgb(227, 227, 224); }
+.login-checkbox:checked {
+  border-color: rgb(64, 78, 211);
+  background: rgb(64, 78, 211) url("data:image/svg+xml,%3Csvg width='12' height='10' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M11.157.933a.75.75 0 01.077 1.058L4.817 9.407a.75.75 0 01-1.134 0L.766 6.037a.75.75 0 011.135-.982L4.25 7.77l5.85-6.76a.75.75 0 011.057-.077z' fill='%23fff'/%3E%3C/svg%3E") no-repeat 50% 50%;
+}
+/* div.actions.pt-3 + input.crayons-btn.crayons-btn--l.w-100 */
+.login-actions { margin-bottom: 5px; padding-top: 12px; }
+.login-submit {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  padding: 11px 19px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: rgb(64, 78, 211);
+  color: rgb(249, 249, 249);
+  font: inherit;
+  font-weight: 500;
+  line-height: 24px;
+  box-shadow: rgba(0, 0, 0, 0.05) 0 1px 3px 0;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+.login-submit:hover { background: rgb(51, 62, 169); box-shadow: rgba(0, 0, 0, 0.05) 0 2px 5px 0; }
+
 .login-dev {
   display: flex;
   flex-direction: column;
@@ -4242,7 +4333,11 @@ div.highlight .highlight {
 .editor-btn-label { display: none; margin-left: 4px; }    /* .hidden.xl:inline-block.ml-1 */
 @media (min-width: 1280px) { .editor-btn-label { display: inline-block; } }
 .editor-btn-revert { margin-left: auto; color: #717171; font-size: 14px; white-space: nowrap; }   /* .color-base-60 */
-.editor-btn-revert:hover:enabled { color: rgb(220, 38, 38); }                                    /* .hover:color-accent-danger */
+/* Forem gives Revert "hover:color-accent-danger", but dev.to's CSS has no such rule: the plain .c-btn hover
+   (blue tint, .editor-btn:hover above) is what dev.to shows */
+/* matched by eye with the user: the footer's texts 1px higher (padding 7/9 instead of 8/8), the two icons 2px */
+.editor-btn-secondary, .editor-btn-ghost, .editor-btn-revert { padding-top: 7px; padding-bottom: 9px; }
+.editor-btn-ghost .editor-btn-icon { position: relative; top: -1px; }
 .editor-error { margin: 0; color: rgb(220, 38, 38); font-size: 14px; }
 
 /* "Assistant": floats bottom-right (look only) */
@@ -6090,29 +6185,32 @@ button.dashboard-nav__link { width: 100%; border: none; background: transparent;
 .reading-list-count { align-self: center; min-width: 8px; margin-left: 8px; padding: 4px; border-radius: 6px; box-sizing: content-box; background: rgb(227, 227, 224); color: rgb(90, 88, 82); font-size: 14px; line-height: 1; text-align: center; }
 
 /* main.manage-page-with-sidebar: section menu + cards */
-.manage-page { display: flex; gap: 16px; max-width: 1280px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
+.manage-page { display: flex; gap: 16px; max-width: 1280px; margin: 0 auto; padding: 16px; box-sizing: border-box;
+  font-size: 18px; }   /* inherited on dev.to: Forem's layout wraps pages in div#page-content.wrapper, and .wrapper { font-size: 18px } */
 .manage-page a { text-decoration: none; }
 .manage-main { flex: 1 1; min-width: 0; }
-/* dev.to's top is 16px; 72px (header + 16px, like its dashboard menu) keeps it out from under the header */
-.manage-sidebar { position: sticky; top: 72px; flex: 0 0 240px; box-sizing: border-box; height: fit-content; padding: 16px; }
+/* dev.to: sticky at top var(--su-4) = 16px, so its top part (the "Sections" title) slides under the header */
+.manage-sidebar { position: sticky; top: 16px; flex: 0 0 240px; box-sizing: border-box; height: fit-content; padding: 16px;
+}
 .manage-sidebar h3 { margin: 0 0 16px; font-size: 18px; font-weight: 700; color: var(--card-color); }
 .manage-sidebar ul { margin: 0; padding: 0; list-style: none; }
 .manage-page .manage-sidebar a { display: block; margin-bottom: 4px; padding: 8px 12px; border-radius: 6px; color: var(--card-color); font-weight: 500; transition: all var(--transition-props); }
 .manage-page .manage-sidebar a:hover { background: var(--card-secondary-bg); }
-.manage-page .manage-sidebar a[aria-current] { background: var(--accent-brand); color: var(--base-inverted); font-weight: 700; }
-.manage-page .manage-sidebar a[aria-current]:hover { background: var(--accent-brand-darker); }
+/* no .active (blue, bold) link: Forem's script that sets it waits for DOMContentLoaded, which never fires when you
+   reach the page by a link on dev.to, so live it stays unhighlighted */
 .manage-nav { margin-bottom: 16px; }
 .manage-page .crayons-link { color: var(--link-color); }
 .manage-page .crayons-link:hover { color: var(--link-color-hover); }
 
-.manage-card { margin-bottom: 16px; padding: 24px; scroll-margin-top: 72px; }      /* .crayons-card.p-6.mb-4 */
+.manage-card { margin-bottom: 16px; padding: 24px; scroll-margin-top: 56px; }   /* dev.to :root { scroll-padding-top: var(--header-height) } */      /* .crayons-card.p-6.mb-4 */
 .manage-card:last-child { margin-bottom: 140px; }                                  /* the Tips card */
-.manage-card .crayons-title { margin-bottom: 8px; line-height: 1.25; }             /* .mb-2 */
-#section-overview .crayons-title { margin-bottom: 16px; }                          /* .mb-4 */
+.manage-card .crayons-title { margin-bottom: 8px; line-height: 1.5; }              /* .mb-2; dev.to's .crayons-title sets no line-height: body's 1.5 */
+#section-overview .crayons-title { margin-bottom: 32px; }                          /* .mb-4 + Forem's empty div.mb-4 (org/series tags) under it */
 #section-tips .crayons-title { margin-bottom: 12px; }                              /* .mb-3 */
 .manage-card h3 { margin-bottom: 12px; font-size: 20px; }                          /* .mb-3.fs-xl */
 .manage-card > p { margin-bottom: 16px; color: var(--base-70); }
 .manage-date { margin-bottom: 12px; color: var(--base-60); }
+.manage-date + div { margin-bottom: 16px; }                                         /* the tag row: div.mb-4 */
 .manage-page .crayons-tag { color: var(--tag-color); }
 .manage-notice { margin-bottom: 16px; padding: 16px; border-radius: var(--radius-auto); background: rgba(245, 158, 11, 0.1); color: var(--card-color); }   /* .crayons-notice--warning */
 #section-overview .manage-notice { margin-bottom: 12px; }

@@ -102,7 +102,7 @@ main {
   width: 100%;
   height: 39px;     /* measured */
   box-sizing: border-box; /* padding + border INSIDE the 100%, not added on top */
-  padding: 6.5px 142px 6.5px 40px; /* left: room for icon, right: room for Algolia text */
+  padding: 6.5px 142px 6.5px 41px; /* left: room for icon (41: 1px more, matched by eye with the user), right: room for Algolia text */
   border: 1px solid rgb(242, 242, 239);
   border-radius: 6px;
   font: inherit;
@@ -187,6 +187,7 @@ main {
   color: rgb(51, 62, 169);
 }
 .btn-outline {
+  height: 39px;                    /* 1px shorter than .btn: matched by eye with the user */
   color: #404ed3;
   border-color: #404ed3;
   font-weight: 500;

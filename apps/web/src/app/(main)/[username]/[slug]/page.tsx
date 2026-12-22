@@ -7,6 +7,7 @@ import { ArticleActions } from './ArticleActions';
 import { ReactionsEngagement } from './ReactionsEngagement';
 import { Comments } from './Comments';
 import { CommentSortSchema } from '@devto/contract';
+import { PostSidebar } from './PostSidebar';
 
 import { TagLink } from '../../TagLink';
 
@@ -71,9 +72,15 @@ export default async function PostPage({ params, searchParams }: Props) {
   // Forem (StoriesController): 10 top-level comments when logged out, 30 logged in (50 on #discuss posts)
   const commentLimit = !me ? 10 : post.tags.includes('discuss') ? 50 : 30;
   const api = await serverApi();
-  const commentsRes = await api.comments.list({ query: { postId: post.id, limit: commentLimit, sort } });
-  const comments = commentsRes.status === 200 ? commentsRes.body.comments : [];
   const isAuthor = me?.username === post.author.username; // ?. = "if me is null, the answer is undefined"
+  // all three at once: the comments, the sidebar, and (someone else's post, logged in) do I follow the author?
+  const [commentsRes, sidebarRes, followRes] = await Promise.all([
+    api.comments.list({ query: { postId: post.id, limit: commentLimit, sort } }),
+    api.posts.sidebar({ params: { username, slug } }),
+    me && !isAuthor ? api.follows.status({ params: { username: post.author.username } }) : null,
+  ]);
+  const comments = commentsRes.status === 200 ? commentsRes.body.comments : [];
+  const follow = followRes?.status === 200 ? followRes.body : { following: false, followsMe: false };
 
   return (
     <div className="article-layout">
@@ -188,8 +195,18 @@ export default async function PostPage({ params, searchParams }: Props) {
         </article>
       </div>
 
-      {/* right: author card (next lesson) */}
-      <aside className="article-sidebar" />
+    {/* right: the author card + "More from" or "Trending" */}
+      {sidebarRes.status === 200 ? (
+        <PostSidebar
+          data={sidebarRes.body}
+          isMe={isAuthor}
+          loggedIn={!!me}
+          following={follow.following}
+          followsMe={follow.followsMe}
+        />
+      ) : (
+        <aside className="article-sidebar" />
+      )}
     </div>
   );
 }

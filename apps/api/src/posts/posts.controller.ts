@@ -13,6 +13,22 @@ const PAGE_SIZE = 20;
 const TOP_DAYS = 7; // the sidebar's trending posts come from the last 7 days
 const TRENDING_COUNT = 20; // dev.to's sidebar shows 20 links
 const DISCUSSIONS_COUNT = 8; // Forem SidebarsController: ACTIVE_DISCUSSION_LIMIT = 8
+const MORE_FROM_COUNT = 2; // Forem Articles::GetUserStickies: limit(2)
+const STICKY_TRENDING_COUNT = 3; // Forem Articles::SuggestStickies: sample_size 3
+// Forem SuggestStickies::SUGGESTION_TAGS: always-useful tags for the Trending list
+const SUGGESTION_TAGS = ['career', 'productivity', 'discuss', 'explainlikeimfive'];
+
+// What one sidebar link needs
+const STICKY_SELECT = {
+  title: true,
+  slug: true,
+  tags: true,
+  author: { select: { username: true, name: true, avatarUrl: true } },
+} satisfies Prisma.PostSelect;
+
+function toSidebarPost(p: Prisma.PostGetPayload<{ select: typeof STICKY_SELECT }>) {
+  return { path: `/${p.author.username}/${p.slug}`, title: p.title, tags: p.tags, author: p.author };
+}
 
 // The date `days` days ago, e.g. daysAgo(7) = one week ago
 function daysAgo(days: number) {
@@ -244,6 +260,77 @@ export class PostsController {
                 body: { ...(await toCards(this.prisma, [post]))[0], published: post.published, bodyHtml: cleanHtml(post.bodyHtml) },
       };
     });
+  }
+
+    // The post page's right sidebar (Forem articles/_sticky_nav): the author, then "More from" OR "Trending"
+  @TsRestHandler(contract.posts.sidebar)
+  sidebar() {
+    return tsRestHandler(contract.posts.sidebar, async ({ params }) => {
+      const post = await this.prisma.post.findFirst({
+        where: { slug: params.slug, author: { username: params.username } },
+        select: {
+          id: true,
+          tags: true,
+          author: {
+            select: { id: true, username: true, name: true, avatarUrl: true, bio: true, location: true, createdAt: true },
+          },
+        },
+      });
+      if (!post) return { status: 404, body: { message: 'Post not found' } };
+
+      const { author } = post;
+      const tags = post.tags.filter((t) => t !== 'discuss'); // Forem: #discuss is too common to mean "related"
+
+      // Forem GetUserStickies: the author's newest other posts that share at least one tag
+      const moreFrom =
+        tags.length === 0
+          ? []
+          : await this.prisma.post.findMany({
+              where: { authorId: author.id, published: true, id: { not: post.id }, tags: { hasSome: tags } },
+              orderBy: { createdAt: 'desc' },
+              take: MORE_FROM_COUNT,
+              select: STICKY_SELECT,
+            });
+      // only when there is no "More from"
+      const trending = moreFrom.length > 0 ? [] : await this.suggestStickies(post.id, author.id, tags);
+
+      return {
+        status: 200,
+        body: {
+          author: {
+            username: author.username,
+            name: author.name,
+            avatarUrl: author.avatarUrl,
+            bio: author.bio,
+            location: author.location,
+            joinedAt: author.createdAt.toISOString(),
+          },
+          moreFrom: moreFrom.map(toSidebarPost),
+          trending: trending.map(toSidebarPost),
+        },
+      };
+    });
+  }
+
+  // Forem SuggestStickies: other people's posts from the last 5 days, picked at random.
+  // Up to 3 that share a tag + up to 7 with a SUGGESTION_TAG, then 3 of those.
+  // && = "the two lists have a tag in common". UNION drops a post that is in both.
+  private async suggestStickies(postId: string, authorId: string, tags: string[]) {
+    const picks = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM (
+        (SELECT "id" FROM "Post"
+         WHERE "published" = true AND "id" <> ${postId} AND "authorId" <> ${authorId}
+           AND "createdAt" > NOW() - INTERVAL '5 days' AND "tags" && ${tags}::text[]
+         ORDER BY random() LIMIT 3)
+        UNION
+        (SELECT "id" FROM "Post"
+         WHERE "published" = true AND "id" <> ${postId} AND "authorId" <> ${authorId}
+           AND "createdAt" > NOW() - INTERVAL '5 days' AND "tags" && ${SUGGESTION_TAGS}::text[]
+         ORDER BY random() LIMIT 7)
+      ) AS "picks"
+      ORDER BY random()
+      LIMIT ${STICKY_TRENDING_COUNT}`;
+    return this.prisma.post.findMany({ where: { id: { in: picks.map((r) => r.id) } }, select: STICKY_SELECT });
   }
 
     // Sidebar: the most-reacted posts of the last 7 days, as plain links

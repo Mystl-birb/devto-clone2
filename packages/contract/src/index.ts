@@ -278,6 +278,27 @@ export const SearchCommentSchema = z.object({
 });
 export type SearchComment = z.infer<typeof SearchCommentSchema>;
 
+
+// ---- 27: the post page's right sidebar ----
+export const SidebarPostSchema = z.object({
+  path: z.string(), // "/ben/meme-monday-278h"
+  title: z.string(),
+  tags: z.array(z.string()),
+  author: PersonSchema, // the Trending list shows each author's picture
+});
+export type SidebarPost = z.infer<typeof SidebarPostSchema>;
+
+export const PostSidebarSchema = z.object({
+  author: PersonSchema.extend({
+    bio: z.string().nullable(),
+    location: z.string().nullable(),
+    joinedAt: z.string(), // ISO date text
+  }),
+  moreFrom: z.array(SidebarPostSchema), // up to 2 of the author's other posts that share a tag
+  trending: z.array(SidebarPostSchema), // up to 3 posts by other people, only when moreFrom is empty
+});
+export type PostSidebar = z.infer<typeof PostSidebarSchema>;
+
 // Our whole API, described in one place.
 export const contract = c.router(
   {
@@ -375,6 +396,16 @@ export const contract = c.router(
           200: PostSourceSchema,
           401: z.object({ message: z.string() }),
           403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+      // GET /api/posts/ben/my-post/sidebar: the author card + "More from" or "Trending"
+      sidebar: {
+        method: 'GET',
+        path: '/posts/:username/:slug/sidebar',
+        pathParams: z.object({ username: z.string(), slug: z.string() }),
+        responses: {
+          200: PostSidebarSchema,
           404: z.object({ message: z.string() }),
         },
       },

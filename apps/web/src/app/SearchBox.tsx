@@ -22,7 +22,10 @@ export function SearchBox() {
     // the wrapper is the positioning box for the icon and the Algolia text
     <Form action="/search" className="search-wrap" role="search">
       {KEEP.map((name) => get(name) && <input key={name} type="hidden" name={name} value={get(name)} />)}
-      <SearchIcon className="search-icon" />
+      {/* dev.to: the magnifier is a real submit button (c-btn c-btn--icon-alone), tinted on hover */}
+      <button type="submit" aria-label="Search" className="search-btn">
+        <SearchIcon className="search-icon" />
+      </button>
       {/* key: a different search gives a fresh input, so leaving the search page empties it */}
       <input key={q} className="search" name="q" defaultValue={q} placeholder={onPostPage ? 'Find related posts...' : 'Search...'} aria-label="Search term" autoComplete="off" />
       <span className="search-powered">

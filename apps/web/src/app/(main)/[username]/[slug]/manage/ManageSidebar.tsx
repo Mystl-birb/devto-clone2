@@ -1,7 +1,7 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-
+// Forem articles/manage.html.erb: aside.manage-sidebar. Plain #anchor links: the browser jumps straight to the card.
+// Forem also has a script that glides there and highlights the current section, but it waits for DOMContentLoaded,
+// which never fires when you reach the page by clicking a link on dev.to, so live it does nothing. We copy what you see.
+// No state and no event handlers, so this is a server component now (no 'use client').
 const SECTIONS = [
   { id: 'section-overview', label: 'Overview' },
   { id: 'section-stats', label: 'Statistics' },
@@ -13,26 +13,6 @@ const SECTIONS = [
 ];
 
 export function ManageSidebar() {
-  const [active, setActive] = useState('section-overview');
-
-  // while scrolling, highlight the last section whose top has passed 100px from the top of the window
-  useEffect(() => {
-    function onScroll() {
-      const passed = SECTIONS.filter(({ id }) => {
-        const card = document.getElementById(id); // null for Statistics on a draft
-        return card && card.getBoundingClientRect().top <= 100;
-      });
-      setActive(passed.at(-1)?.id ?? 'section-overview'); // .at(-1) = the last one, like passed[-1] in Python
-    }
-    window.addEventListener('scroll', onScroll);
-    return () => window.removeEventListener('scroll', onScroll); // leaving the page: stop listening
-  }, []);
-
-  function goTo(e: React.MouseEvent, id: string) {
-    e.preventDefault(); // glide there instead of jumping
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
   return (
     <aside className="crayons-card manage-sidebar">
       <nav>
@@ -40,9 +20,7 @@ export function ManageSidebar() {
         <ul>
           {SECTIONS.map(({ id, label }) => (
             <li key={id}>
-              <a href={`#${id}`} aria-current={active === id ? 'true' : undefined} onClick={(e) => goTo(e, id)}>
-                {label}
-              </a>
+              <a href={`#${id}`}>{label}</a>
             </li>
           ))}
         </ul>

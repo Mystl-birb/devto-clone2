@@ -5,21 +5,14 @@ import { contract, type NotificationItem } from '@devto/contract';
 import { PrismaService } from '../prisma/prisma.service';
 import { AUTH_COOKIE, AuthService } from '../auth/auth.service';
 import { cleanHtml } from '../posts/clean-html';
+import { plainTitle } from '../comments/plain-title';
 
 const PAGE_SIZE = 30; // Forem NotificationsController: pages of 30
 const USER = { select: { username: true, name: true, avatarUrl: true } } as const;
 // hide notifications whose comment was deleted ("Comment deleted" has nothing to show)
 const VISIBLE = { OR: [{ commentId: null }, { comment: { deleted: false } }] };
 
-// Forem Comment#title: the comment as plain text, cut to 80 characters
-function plainTitle(html: string) {
-  const text = html
-    .replace(/<[^>]*>/g, ' ') // strip tags
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text.length > 80 ? `${text.slice(0, 77)}...` : text;
-}
+
 
 @Controller()
 export class NotificationsController {

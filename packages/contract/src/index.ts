@@ -257,6 +257,27 @@ export const TagsQuerySchema = z.object({
 });
 export type TagsQuery = z.infer<typeof TagsQuerySchema>;
 
+// ---- 25: search ----
+export const SearchQuerySchema = z.object({
+  q: z.string().trim().max(128).catch(''),
+  sort: z.enum(['relevance', 'newest', 'oldest']).catch('relevance'),
+});
+export type SearchSort = z.infer<typeof SearchQuerySchema>['sort'];
+
+export const SearchPersonSchema = PersonSchema.extend({
+  following: z.boolean(), // do I follow them?
+  followsMe: z.boolean(), // do they follow me? -> "Follow back"
+});
+export type SearchPerson = z.infer<typeof SearchPersonSchema>;
+
+export const SearchCommentSchema = z.object({
+  id: z.string(),
+  path: z.string(), // "/ben/my-post#comment-3pl99"
+  title: z.string(), // the comment as plain text, max 80 characters
+  author: PersonSchema,
+});
+export type SearchComment = z.infer<typeof SearchCommentSchema>;
+
 // Our whole API, described in one place.
 export const contract = c.router(
   {
@@ -710,6 +731,29 @@ export const contract = c.router(
           403: z.object({ message: z.string() }),
           404: z.object({ message: z.string() }),
         },
+      },
+    },
+      search: {
+      // GET /api/search/posts?q=react&sort=newest
+      posts: {
+        method: 'GET',
+        path: '/search/posts',
+        query: SearchQuerySchema.extend({ mine: z.enum(['true']).optional() }), // mine=true: only my own posts
+        responses: { 200: z.object({ posts: z.array(PostCardSchema) }) },
+      },
+      // GET /api/search/people?q=ben
+      people: {
+        method: 'GET',
+        path: '/search/people',
+        query: SearchQuerySchema,
+        responses: { 200: z.object({ people: z.array(SearchPersonSchema) }) },
+      },
+      // GET /api/search/comments?q=react
+      comments: {
+        method: 'GET',
+        path: '/search/comments',
+        query: SearchQuerySchema,
+        responses: { 200: z.object({ comments: z.array(SearchCommentSchema) }) },
       },
     },
   },

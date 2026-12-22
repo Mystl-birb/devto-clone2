@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { getMe } from '../lib/api';
 import { UserMenu } from './UserMenu';
-import { SearchIcon, AlgoliaIcon } from './headerIcons';
+import { Suspense } from 'react';
+import { SearchBox } from './SearchBox';
 import { NotificationsBell } from './NotificationsBell';
 
 // async = this server component can wait for data before rendering
@@ -21,16 +22,11 @@ export async function Header() {
           <img src="/devto-logo.webp" alt="DEV Community" width={50} height={40} />
         </Link>
 
-        {/* the wrapper is the positioning box for the icon and the Algolia text */}
-        <form className="search-wrap" action="/search">
-          <SearchIcon className="search-icon" />
-          <input className="search" name="q" placeholder="Search..." />
-          <span className="search-powered">
-            {/* {' '} = the space dev.to has between the text and the logo (JSX drops line-break spaces) */}
-            Powered by Algolia{' '}
-            <AlgoliaIcon className="search-powered-icon" />
-          </span>
-        </form>
+        {/* useSearchParams (inside SearchBox) needs a Suspense around it */}
+        <Suspense>
+          <SearchBox />
+        </Suspense>
+        
 
                <div className="header-right">
           {me ? (

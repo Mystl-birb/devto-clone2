@@ -39,7 +39,7 @@ export function LeftSidebar({ loggedIn, memberCount }: { loggedIn: boolean; memb
           </h2>
           <p className="welcome-text">{"We're a place where coders share, stay up-to-date and grow their careers."}</p>
           <div>
-            <Link href="/login" className="welcome-cta">
+            <Link href="/login?state=new-user" className="welcome-cta">
               Create account
             </Link>
             <Link href="/login" className="welcome-login">

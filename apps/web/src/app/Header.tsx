@@ -38,7 +38,7 @@ export async function Header() {
           ) : (
             <>
               <Link href="/login" className="btn">Log in</Link>
-              <Link href="/login" className="btn btn-outline">Create account</Link>
+              <Link href="/login?state=new-user" className="btn btn-outline">Create account</Link>
             </>
           )}
         </div>

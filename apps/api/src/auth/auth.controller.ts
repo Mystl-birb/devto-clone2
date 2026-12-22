@@ -36,12 +36,12 @@ export class AuthController {
     });
   }
 
-  // Log in with just an email, no Google. ONLY for testing on your own computer.
+  // Log in with just an email, no Google: for test accounts, also on the deployed site.
   @TsRestHandler(contract.auth.devLogin)
   devLogin(@Res({ passthrough: true }) res: Response) {
     return tsRestHandler(contract.auth.devLogin, async ({ body }) => {
-      if (process.env.NODE_ENV === 'production') {
-        return { status: 403, body: { message: 'Disabled in production' } };
+      if (await this.auth.isProtected(body.email)) {
+        return { status: 403, body: { message: 'This email belongs to a Google account. Log in with Google.' } };
       }
       const user = await this.auth.findOrCreateUser({
         email: body.email,

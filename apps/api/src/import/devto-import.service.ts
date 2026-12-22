@@ -221,7 +221,9 @@ export class DevtoImportService {
         const fields = { bodyHtml: c.body_html, deleted: !author, authorId: author?.id ?? null };
         const saved = await this.prisma.comment.upsert({
           where: { devtoIdCode: c.id_code },
-          update: fields, // already imported: it may have been edited or deleted since
+          // already imported: it may have been edited or deleted since. Never "un-delete": a comment our admin hid
+          // ("Unpublish all posts") must stay hidden, and dev.to never brings a deleted comment back either.
+          update: author ? { bodyHtml: c.body_html, authorId: author.id } : fields,
           create: { ...fields, devtoIdCode: c.id_code, createdAt: new Date(c.created_at), postId, parentId },
         });
         await this.saveComments(postId, c.children, saved.id); // the replies point at this comment

@@ -8,7 +8,7 @@ import { ReactionsEngagement } from './ReactionsEngagement';
 import { Comments } from './Comments';
 import { CommentSortSchema } from '@devto/contract';
 import { PostSidebar } from './PostSidebar';
-
+import { ModerationButton } from './ModerationButton';
 import { TagLink } from '../../TagLink';
 
 export const dynamic = 'force-dynamic'; // render on every request
@@ -73,6 +73,7 @@ export default async function PostPage({ params, searchParams }: Props) {
   const commentLimit = !me ? 10 : post.tags.includes('discuss') ? 50 : 30;
   const api = await serverApi();
   const isAuthor = me?.username === post.author.username; // ?. = "if me is null, the answer is undefined"
+  const isAdmin = me?.role === 'ADMIN';
   // all three at once: the comments, the sidebar, and (someone else's post, logged in) do I follow the author?
   const [commentsRes, sidebarRes, followRes] = await Promise.all([
     api.comments.list({ query: { postId: post.id, limit: commentLimit, sort } }),
@@ -87,11 +88,12 @@ export default async function PostPage({ params, searchParams }: Props) {
       
       {/* left: reactions, comments, save... (phones: a bar stuck to the bottom). Drafts get none, like dev.to */}
       <aside className="article-actions" aria-label="Article actions">
-                {post.published && (
+                {post.published ? (
           <ArticleActions
             postId={post.id}
             commentsCount={post.commentsCount}
             loggedIn={!!me}
+            moderation={isAdmin ? <ModerationButton postId={post.id} /> : null}
             share={{
               path: postUrl,
               title: post.title,
@@ -99,6 +101,15 @@ export default async function PostPage({ params, searchParams }: Props) {
               description: processedDescription(post.bodyHtml, post.author.name),
             }}
           />
+                ) : (
+          // Forem: on an unpublished post, admins get a bar with only the shield
+          isAdmin && (
+            <div className="crayons-article-actions">
+              <div className="crayons-article-actions__inner">
+                <ModerationButton postId={post.id} />
+              </div>
+            </div>
+          )
         )}
       </aside>
 

@@ -299,6 +299,12 @@ export const PostSidebarSchema = z.object({
 });
 export type PostSidebar = z.infer<typeof PostSidebarSchema>;
 
+// ---- 28: moderation (admins only) ----
+export const ModerationPanelSchema = z.object({
+  published: z.boolean(),
+  author: z.object({ username: z.string(), name: z.string(), suspended: z.boolean() }),
+});
+
 // Our whole API, described in one place.
 export const contract = c.router(
   {
@@ -785,6 +791,62 @@ export const contract = c.router(
         path: '/search/comments',
         query: SearchQuerySchema,
         responses: { 200: z.object({ comments: z.array(SearchCommentSchema) }) },
+      },
+    },
+        moderation: {
+      // GET /api/moderation/posts/:id: what the panel needs (is it published? is the author suspended?)
+      panel: {
+        method: 'GET',
+        path: '/moderation/posts/:id',
+        pathParams: z.object({ id: z.string() }),
+        responses: {
+          200: ModerationPanelSchema,
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+      // POST /api/moderation/posts/:id/unpublish: the post becomes a draft
+      unpublishPost: {
+        method: 'POST',
+        path: '/moderation/posts/:id/unpublish',
+        pathParams: z.object({ id: z.string() }),
+        body: c.noBody(),
+        responses: {
+          200: z.object({ path: z.string() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+      // POST /api/moderation/users/:username/status { status, note }: suspend or unsuspend
+      userStatus: {
+        method: 'POST',
+        path: '/moderation/users/:username/status',
+        pathParams: z.object({ username: z.string() }),
+        body: z.object({
+          status: z.enum(['suspended', 'good_standing']), // Forem: "Suspended" / "Good standing"
+          note: z.string().trim().min(1), // dev.to: "You must give a reason for this action."
+        }),
+        responses: {
+          200: z.object({ message: z.string() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
+      },
+      // POST /api/moderation/users/:username/unpublish_all { note }
+      unpublishAll: {
+        method: 'POST',
+        path: '/moderation/users/:username/unpublish_all',
+        pathParams: z.object({ username: z.string() }),
+        body: z.object({ note: z.string() }),
+        responses: {
+          200: z.object({ message: z.string() }),
+          401: z.object({ message: z.string() }),
+          403: z.object({ message: z.string() }),
+          404: z.object({ message: z.string() }),
+        },
       },
     },
   },

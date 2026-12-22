@@ -33,7 +33,7 @@ export class ModerationController {
     return tsRestHandler(contract.moderation, {
       panel: async ({ params }) => {
         const check = await adminOnly();
-        if ('denied' in check) return check.denied;
+        if (check.denied) return check.denied; // has a value = not allowed: send that answer
 
         const post = await this.prisma.post.findUnique({
           where: { id: params.id },
@@ -52,7 +52,7 @@ export class ModerationController {
       // Forem Articles::Unpublish: published -> false (the author can still see it and publish it again)
       unpublishPost: async ({ params }) => {
         const check = await adminOnly();
-        if ('denied' in check) return check.denied;
+        if (check.denied) return check.denied; // has a value = not allowed: send that answer
 
         const post = await this.prisma.post.findUnique({
           where: { id: params.id },
@@ -68,7 +68,7 @@ export class ModerationController {
       // The note is required like on dev.to, but we have no table to keep it in.
       userStatus: async ({ params, body }) => {
         const check = await adminOnly();
-        if ('denied' in check) return check.denied;
+        if (check.denied) return check.denied; // has a value = not allowed: send that answer
 
         const target = await findUser(params.username);
         if (!target) return { status: 404, body: { message: 'User not found' } };
@@ -82,7 +82,7 @@ export class ModerationController {
       // Both can be undone, which is why nothing is really deleted.
       unpublishAll: async ({ params }) => {
         const check = await adminOnly();
-        if ('denied' in check) return check.denied;
+        if (check.denied) return check.denied; // has a value = not allowed: send that answer
 
         const target = await findUser(params.username);
         if (!target) return { status: 404, body: { message: 'User not found' } };

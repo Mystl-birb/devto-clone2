@@ -73,11 +73,13 @@ export function ArticleActions({
   commentsCount,
   loggedIn,
   share,
+  moderation
 }: {
   postId: string;
   commentsCount: number;
   loggedIn: boolean;
   share: React.ComponentProps<typeof ShareMenu>; // what the share menu needs (path, title, ...)
+  moderation?: React.ReactNode; // admins: the shield button (nothing for everyone else)
 }) {
   // numbers + react(): shared with the row under the title (see useReactions.ts)
   const { counts, mine, react, popped, busy } = useReactions(postId, loggedIn);
@@ -232,6 +234,8 @@ export function ArticleActions({
           <span className="crayons-tooltip__content">Boost</span>
         </button>
 
+        {/* admins only: dev.to's Moderation shield, between Boost and "..." */}
+        {moderation}
         {/* "...": copy link, share to X / LinkedIn / ..., report */}
         <ShareMenu {...share} />
       </div>

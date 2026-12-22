@@ -66,6 +66,8 @@ model Post {
 
   @@index([createdAt])                        // makes "newest first" fast
   @@index([reactionsCount])                   // makes "Top" (most reactions first) fast
+    search Unsupported("tsvector")? @default(dbgenerated()) // filled by Postgres itself, read only in raw SQL
+  @@index([search], type: Gin)
 }
 
 // dev.to's article types (Forem: type_of). full_post = a normal post from the editor.
@@ -120,6 +122,8 @@ model Comment {
   notifications Notification[]
 
   @@index([postId])                           // makes "all comments of this post" fast
+    search Unsupported("tsvector")? @default(dbgenerated()) // filled by Postgres itself, read only in raw SQL
+  @@index([search], type: Gin)
 }
 
 // A like on a comment (dev.to comments only have "like"). Forem keeps these in the same reactions table as posts

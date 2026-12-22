@@ -16,6 +16,7 @@ import { ReadingListController } from './reading-list/reading-list.controller';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { FollowsController } from './follows/follows.controller';
 import { TagsController } from './tags/tags.controller';
+import { SearchController } from './search/search.controller';
 
 @Module({
   imports: [
@@ -25,6 +26,6 @@ import { TagsController } from './tags/tags.controller';
     AuthModule,
     ImportModule, // the hourly dev.to import
   ],
-    controllers: [HealthController, UsersController, PostsController, ReactionsController, UploadsController, CommentsController, NotificationsController, SettingsController, ReadingListController, DashboardController, FollowsController, TagsController],
+    controllers: [HealthController, UsersController, PostsController, ReactionsController, UploadsController, CommentsController, NotificationsController, SettingsController, ReadingListController, DashboardController, FollowsController, TagsController, SearchController],
 })
 export class AppModule {}

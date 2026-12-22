@@ -6232,3 +6232,40 @@ button.dashboard-nav__link { width: 100%; border: none; background: transparent;
 .dashboard-page .dashboard-tag__follow { padding-inline: 12px; background: var(--dashboard-selection); color: var(--dashboard-accent); }
 .dashboard-page .dashboard-tag__follow:hover { border-color: currentColor; }
 .dashboard-row-menu .crayons-link svg { margin-right: 8px; vertical-align: middle; fill: currentColor; }
+
+/* ===== 26: search (Forem stories/articles_search + buildArticleHTML.js; measured on dev.to at 1440px) ===== */
+.search-page { display: grid; grid-template-columns: 240px 1fr; gap: 16px; max-width: 1024px; margin: 0 auto; padding: 16px; }
+.search-page a { text-decoration: none; }
+.search-page ul { margin: 0; padding: 0; list-style: none; }
+.search-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+.search-head h1 { margin: 0; color: #090909; font-size: 30px; font-weight: 700; line-height: 45px; }
+/* Most Relevant / Newest / Oldest */
+.search-sort { display: flex; }
+.search-sort a { display: inline-flex; padding: 4px 12px; border-radius: 6px; color: #575757; line-height: 24px; white-space: nowrap; }
+/* Posts / People / ... on the left */
+.search-types a { display: flex; padding: 4px; border-radius: 6px; color: #242424; line-height: 24px; }
+.search-types a[aria-current] { background: #fff; }
+.search-sort a[aria-current], .search-types a[aria-current] { color: #090909; font-weight: 700; }
+.search-sort a:hover, .search-types a:hover { background: #fff; color: rgb(64, 78, 211); }
+.search-powered-by { margin: 4px 0 0 8px; font-weight: 700; line-height: 24px; }
+.search-types .search-powered-by a { display: inline; padding: 0; color: rgb(64, 78, 211); }
+.search-types .search-powered-by a:hover { background: none; color: rgb(51, 62, 169); }
+.search-results { min-width: 0; min-height: 80vh; }
+.search-empty { padding: 64px; border-radius: 8px; background: #fff; color: rgb(55, 53, 47); box-shadow: 0 0 0 1px rgba(55, 53, 47, 0.07), 0 1px 2px rgba(0, 0, 0, 0.03); text-align: center; }
+/* a person or a tag */
+.search-card { display: flex; align-items: flex-start; gap: 8px; padding: 20px; color: rgb(55, 53, 47); line-height: 24px; }
+.search-card h2 { margin: 0; padding: 4px 0; font-size: 20px; font-weight: 700; line-height: 25px; }
+.search-card h2 a { display: inline-block; max-width: 100%; color: rgb(90, 88, 82); vertical-align: top; }
+.search-card h2 a:hover { color: rgb(51, 62, 169); text-decoration: underline; }
+.search-card p { margin: 0; }
+.search-card > .profile-btn { margin-left: auto; }
+.search-card__image { flex: none; width: 48px; height: 48px; margin-right: 8px; }
+.search-card__image img, .search-card__image .story-avatar-letter { width: 48px; height: 48px; border-radius: 6px; }
+.search-card__username { opacity: 0.5; }
+.search-card__hash { flex: none; padding: 8px; border-radius: 6px; background: color-mix(in srgb, var(--tag-hex, #000) 10.2%, transparent); color: var(--tag-hex, #000); }
+.search-card__hash svg { display: block; fill: currentColor; }
+.search-card__hash + div h2 { padding: 8px 0; }
+.search-card__summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* a comment: the feed card with a plain author name */
+.search-comment__author { color: rgb(90, 88, 82); font-weight: 500; }
+.search-comment__author:hover { color: #090909; }

@@ -46,6 +46,13 @@ export class AuthService {
     });
   }
 
+  // dev-login is open on the deployed site, so it must never log into a real person's account:
+  // one that has Google login, or an admin. Test accounts (made by dev-login itself) are fine.
+  async isProtected(email: string) {
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { googleId: true, role: true } });
+    return !!user && (!!user.googleId || user.role === 'ADMIN');
+  }
+
   
   private async makeUsername(email: string) {
     const base = email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';

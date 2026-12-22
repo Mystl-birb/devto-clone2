@@ -34,7 +34,7 @@ export default async function ManagePostPage({ params }: Props) {
 
       <div className="manage-main">
         <nav className="manage-nav">
-          <Link href="/dashboard" className="crayons-link">Dashboard</Link> 👉 Manage Your Post
+          <Link href="/dashboard" className="crayons-link">Dashboard</Link>👉 Manage Your Post
         </nav>
 
         <div className="crayons-card manage-card" id="section-overview">

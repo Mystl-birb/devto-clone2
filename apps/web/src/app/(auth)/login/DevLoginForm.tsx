@@ -10,6 +10,7 @@ export function DevLoginForm() {
   const login = useMutation({
     mutationFn: async (email: string) => {
       const res = await browserApi.auth.devLogin({ body: { email } });
+      if (res.status === 403) throw new Error(res.body.message); // a Google or admin account
       if (res.status !== 200) throw new Error('Login failed');
     },
     onSuccess: () => {
@@ -24,7 +25,7 @@ export function DevLoginForm() {
 
   return (
     <form className="login-dev" onSubmit={onSubmit}>
-      <p className="login-or">OR (dev only)</p>
+      <p className="login-or">OR (test accounts)</p>
       <input type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
       <button className="btn btn-outline" disabled={login.isPending}>
         Dev login

@@ -5,6 +5,35 @@ import { REACTIONS, cls, useReactions } from './useReactions';
 import { ShareMenu } from './ShareMenu';
 import { useCommentsCount } from './useComments';
 
+
+// Forem utilities/smoothScroll.js: glide to an element in `duration` ms, stopping `offset` px above it
+function smoothScrollTo(element: HTMLElement, duration: number, offset: number) {
+  const target = element.getBoundingClientRect().top + window.scrollY - offset;
+  const start = window.scrollY;
+  const distance = target - start;
+  let startTime: number | null = null;
+
+  // easeInOutQuad: slow start, fast middle, slow end
+  function ease(t: number) {
+    t /= duration / 2;
+    if (t < 1) return (distance / 2) * t * t + start;
+    t--;
+    return (-distance / 2) * (t * (t - 2) - 1) + start;
+  }
+
+  function step(now: number) {
+    startTime ??= now; // the first frame sets the start time
+    const elapsed = now - startTime;
+    if (elapsed < duration) {
+      window.scrollTo(0, ease(elapsed));
+      requestAnimationFrame(step); // ask for the next frame
+    } else {
+      window.scrollTo(0, target); // land exactly on it
+    }
+  }
+  requestAnimationFrame(step);
+}
+
 // dev.to's icons (copied from its HTML)
 const HEART_PLUS_ICON = (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
@@ -154,8 +183,16 @@ export function ArticleActions({
           </div>
         </div>
 
-        {/* jumps down to the comments: the comments lesson adds that section */}
-        <button aria-label="Jump to Comments" className="crayons-reaction crayons-reaction--comment crayons-tooltip__activator">
+        {/* dev.to: glide to the comments in 320ms, 64px above them so the header doesn't cover them */}
+        <button
+          type="button"
+          aria-label="Jump to Comments"
+          className="crayons-reaction crayons-reaction--comment crayons-tooltip__activator"
+          onClick={() => {
+            const comments = document.getElementById('comments');
+            if (comments) smoothScrollTo(comments, 320, 64);
+          }}
+        >
           <span className="crayons-reaction__icon crayons-reaction__icon--borderless crayons-reaction__icon--inactive">
             {COMMENT_ICON}
           </span>

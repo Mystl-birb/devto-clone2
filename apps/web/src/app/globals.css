@@ -6269,3 +6269,32 @@ button.dashboard-nav__link { width: 100%; border: none; background: transparent;
 /* a comment: the feed card with a plain author name */
 .search-comment__author { color: rgb(90, 88, 82); font-weight: 500; }
 .search-comment__author:hover { color: #090909; }
+
+/* ===== 27: post page right sidebar (Forem articles/_sticky_nav + shared/_profile_card_content; measured on dev.to at 1440px) ===== */
+.article-sticky { display: grid; gap: 16px; padding-bottom: 16px; overflow-wrap: break-word; }   /* .crayons-article-sticky.grid.gap-4.pb-4.break-word */
+/* the post page is outside the scope lists, so dev.to's measured card values are written out here */
+.article-sticky .crayons-card--secondary { border-radius: 8px; background: rgb(255, 255, 255); color: rgb(90, 88, 82); box-shadow: rgba(55, 53, 47, 0.07) 0px 0px 0px 1px, rgba(0, 0, 0, 0.03) 0px 1px 2px 0px; }
+/* the author: .crayons-card--secondary.branded-7.p-4.pt-0.gap-4.grid, top border = the user's brand colour (#000 without one) */
+.author-card { display: grid; gap: 16px; padding: 0 16px 16px; border-top: 32px solid #000; }
+.author-card__head { display: flex; margin-top: -16px; color: rgb(64, 78, 211); text-decoration: none; }   /* .-mt-4 > a.flex */
+.author-card__avatar { flex-shrink: 0; width: 48px; height: 48px; margin-right: 8px; overflow: hidden; border-radius: 100%; background: rgb(120, 118, 111); }   /* .crayons-avatar--xl */
+.author-card__avatar img { display: block; width: 100%; height: 100%; }
+.author-card__avatar .story-avatar-letter { width: 100%; height: 100%; font-size: 20px; }
+.author-card__name { margin-top: 20px; font-size: 20px; font-weight: 700; line-height: 30px; color: rgb(90, 88, 82); }   /* .crayons-link.crayons-subtitle-2.mt-5 */
+.author-card__name:hover { color: rgb(51, 62, 169); }   /* --link-color-hover */
+.author-card .profile-btn { width: 100%; text-align: center; }   /* follow_button(..., "w-100") */
+.author-card__bio { color: rgb(87, 87, 87); }   /* .color-base-70 */
+.author-card__details { margin: 0; padding: 0; list-style: none; }   /* .user-metadata-details */
+.author-card__details li + li { margin-top: 12px; }
+.author-card__key { color: rgb(120, 118, 111); font-size: 12px; font-weight: 700; line-height: 18px; text-transform: uppercase; }
+/* "More from ..." / "Trending on DEV Community": .crayons-card__header + a.crayons-link--contentful (= .side-card-link) */
+.sticky-list__header { padding: 12px 16px; border-bottom: 1px solid rgb(249, 249, 248); }
+.sticky-list__header h3 { margin: 0; color: #242424; font-size: 16px; font-weight: 700; line-height: 24px; }   /* .crayons-subtitle-3 */
+.sticky-list__header h3.sticky-list__title-l { font-size: 20px; line-height: 30px; }   /* .crayons-subtitle-2 */
+.sticky-list__header h3 a { color: rgb(64, 78, 211); text-decoration: none; }
+.sticky-list__header svg { width: 24px; height: 24px; margin-right: 8px; vertical-align: bottom; }   /* .crayons-icon */
+.sticky-list .side-card-link-secondary { margin-left: -4px; line-height: 21px; }   /* .crayons-link__secondary.-ml-1 */
+.sticky-list__tag { margin-right: 4px; }
+.sticky-list__tag > span { opacity: 0.5; }
+.sticky-list__trending { display: flex; }
+.sticky-list__trending > img, .sticky-list__trending > .story-avatar-letter { flex-shrink: 0; width: 24px; height: 24px; margin-right: 8px; border-radius: 100%; background: rgb(120, 118, 111); }   /* .crayons-avatar.mr-2 */
